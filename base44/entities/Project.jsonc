@@ -1,0 +1,70 @@
+{
+  "name": "Project",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "Project title"
+    },
+    "category": {
+      "type": "string",
+      "title": "Category"
+    },
+    "location": {
+      "type": "string",
+      "title": "Location"
+    },
+    "year": {
+      "type": "string",
+      "title": "Year"
+    },
+    "description": {
+      "type": "string",
+      "title": "Description"
+    },
+    "image_url": {
+      "type": "string",
+      "title": "Main image"
+    },
+    "gallery": {
+      "type": "array",
+      "title": "Gallery images",
+      "items": {
+        "type": "string"
+      }
+    },
+    "featured": {
+      "type": "boolean",
+      "title": "Featured"
+    },
+    "is_sample": {
+      "type": "boolean",
+      "title": "Sample placeholder entry"
+    },
+    "sort_order": {
+      "type": "number",
+      "title": "Sort order"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

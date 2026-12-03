@@ -1,0 +1,132 @@
+{
+  "name": "Order",
+  "type": "object",
+  "properties": {
+    "order_ref": {
+      "type": "string",
+      "title": "Order reference"
+    },
+    "customer_name": {
+      "type": "string",
+      "title": "Customer name"
+    },
+    "email": {
+      "type": "string",
+      "title": "Email"
+    },
+    "phone": {
+      "type": "string",
+      "title": "Phone"
+    },
+    "city": {
+      "type": "string",
+      "title": "City / town"
+    },
+    "delivery_address": {
+      "type": "string",
+      "title": "Delivery address"
+    },
+    "notes": {
+      "type": "string",
+      "title": "Customer notes"
+    },
+    "items": {
+      "type": "array",
+      "title": "Items",
+      "items": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "image_url": {
+            "type": "string"
+          },
+          "unit_price_ugx": {
+            "type": "number"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "finish": {
+            "type": "string"
+          },
+          "line_total_ugx": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "subtotal_ugx": {
+      "type": "number",
+      "title": "Subtotal (UGX)"
+    },
+    "delivery_fee_ugx": {
+      "type": "number",
+      "title": "Delivery fee (UGX)"
+    },
+    "total_ugx": {
+      "type": "number",
+      "title": "Total (UGX)"
+    },
+    "payment_method": {
+      "type": "string",
+      "title": "Payment method"
+    },
+    "payment_status": {
+      "type": "string",
+      "title": "Payment status",
+      "enum": [
+        "awaiting_payment",
+        "paid",
+        "refunded",
+        "cancelled"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "title": "Order status",
+      "enum": [
+        "pending",
+        "confirmed",
+        "in_production",
+        "ready",
+        "delivered",
+        "cancelled"
+      ]
+    },
+    "staff_notes": {
+      "type": "string",
+      "title": "Internal notes"
+    }
+  },
+  "required": [
+    "order_ref",
+    "customer_name",
+    "phone"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "StaffAccess",
+  "type": "object",
+  "properties": {
+    "passcode_hash": {
+      "type": "string",
+      "title": "Passcode hash"
+    },
+    "rotated_date": {
+      "type": "string",
+      "title": "Last changed"
+    }
+  },
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  },
+  "required": []
+}

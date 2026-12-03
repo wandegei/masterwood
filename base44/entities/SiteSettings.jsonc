@@ -1,0 +1,142 @@
+{
+  "name": "SiteSettings",
+  "type": "object",
+  "properties": {
+    "business_name": {
+      "type": "string",
+      "title": "Business name"
+    },
+    "tagline": {
+      "type": "string",
+      "title": "Tagline"
+    },
+    "phone": {
+      "type": "string",
+      "title": "Telephone"
+    },
+    "whatsapp": {
+      "type": "string",
+      "title": "WhatsApp number"
+    },
+    "email": {
+      "type": "string",
+      "title": "Email"
+    },
+    "address": {
+      "type": "string",
+      "title": "Showroom address"
+    },
+    "hours": {
+      "type": "string",
+      "title": "Opening hours"
+    },
+    "instagram": {
+      "type": "string",
+      "title": "Instagram URL"
+    },
+    "facebook": {
+      "type": "string",
+      "title": "Facebook URL"
+    },
+    "tiktok": {
+      "type": "string",
+      "title": "TikTok URL"
+    },
+    "delivery_fee_ugx": {
+      "type": "number",
+      "title": "Standard delivery fee (UGX)"
+    },
+    "free_delivery_threshold_ugx": {
+      "type": "number",
+      "title": "Free delivery above (UGX)"
+    },
+    "delivery_note": {
+      "type": "string",
+      "title": "Delivery note shown at checkout"
+    },
+    "momo_number": {
+      "type": "string",
+      "title": "MTN MoMo collection number"
+    },
+    "momo_name": {
+      "type": "string",
+      "title": "MTN MoMo account name"
+    },
+    "airtel_number": {
+      "type": "string",
+      "title": "Airtel Money number"
+    },
+    "airtel_name": {
+      "type": "string",
+      "title": "Airtel Money account name"
+    },
+    "bank_details": {
+      "type": "string",
+      "title": "Bank transfer details"
+    },
+    "payment_note": {
+      "type": "string",
+      "title": "Payment note shown to customers"
+    },
+    "policy_privacy": {
+      "type": "string",
+      "title": "Privacy policy"
+    },
+    "policy_terms": {
+      "type": "string",
+      "title": "Terms of service"
+    },
+    "policy_delivery": {
+      "type": "string",
+      "title": "Delivery policy"
+    },
+    "policy_returns": {
+      "type": "string",
+      "title": "Returns policy"
+    },
+    "policy_refunds": {
+      "type": "string",
+      "title": "Refund policy"
+    },
+    "policy_warranty": {
+      "type": "string",
+      "title": "Warranty policy"
+    },
+    "faqs": {
+      "type": "array",
+      "title": "FAQs",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "business_name"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

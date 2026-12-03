@@ -1,0 +1,108 @@
+{
+  "name": "Product",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "title": "Product name"
+    },
+    "slug": {
+      "type": "string",
+      "title": "URL slug"
+    },
+    "category": {
+      "type": "string",
+      "title": "Category"
+    },
+    "description": {
+      "type": "string",
+      "title": "Description"
+    },
+    "materials": {
+      "type": "string",
+      "title": "Materials"
+    },
+    "dimensions": {
+      "type": "string",
+      "title": "Dimensions"
+    },
+    "finishes": {
+      "type": "array",
+      "title": "Finish options",
+      "items": {
+        "type": "string"
+      }
+    },
+    "price_ugx": {
+      "type": "number",
+      "title": "Price (UGX)"
+    },
+    "compare_at_price_ugx": {
+      "type": "number",
+      "title": "Compare-at price (UGX)"
+    },
+    "images": {
+      "type": "array",
+      "title": "Images",
+      "items": {
+        "type": "string"
+      }
+    },
+    "availability": {
+      "type": "string",
+      "title": "Availability",
+      "enum": [
+        "in_stock",
+        "made_to_order",
+        "out_of_stock"
+      ]
+    },
+    "lead_time": {
+      "type": "string",
+      "title": "Lead time"
+    },
+    "sku": {
+      "type": "string",
+      "title": "SKU"
+    },
+    "custom_options": {
+      "type": "string",
+      "title": "Customisation notes"
+    },
+    "featured": {
+      "type": "boolean",
+      "title": "Featured on home page"
+    },
+    "active": {
+      "type": "boolean",
+      "title": "Visible in shop",
+      "default": true
+    },
+    "sort_order": {
+      "type": "number",
+      "title": "Sort order"
+    }
+  },
+  "required": [
+    "name",
+    "price_ugx"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

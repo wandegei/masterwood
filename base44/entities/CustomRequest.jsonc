@@ -1,0 +1,112 @@
+{
+  "name": "CustomRequest",
+  "type": "object",
+  "properties": {
+    "request_ref": {
+      "type": "string",
+      "title": "Request reference"
+    },
+    "name": {
+      "type": "string",
+      "title": "Customer name"
+    },
+    "email": {
+      "type": "string",
+      "title": "Email"
+    },
+    "phone": {
+      "type": "string",
+      "title": "Phone"
+    },
+    "project_type": {
+      "type": "string",
+      "title": "Project type"
+    },
+    "room": {
+      "type": "string",
+      "title": "Room / space"
+    },
+    "dimensions": {
+      "type": "string",
+      "title": "Dimensions"
+    },
+    "materials": {
+      "type": "string",
+      "title": "Preferred materials"
+    },
+    "finishes": {
+      "type": "string",
+      "title": "Preferred finish"
+    },
+    "budget_ugx": {
+      "type": "number",
+      "title": "Budget (UGX)"
+    },
+    "timeline": {
+      "type": "string",
+      "title": "Timeline"
+    },
+    "description": {
+      "type": "string",
+      "title": "Project description"
+    },
+    "file_uris": {
+      "type": "array",
+      "title": "Reference photos",
+      "items": {
+        "type": "string"
+      }
+    },
+    "delivery_city": {
+      "type": "string",
+      "title": "Delivery city / town"
+    },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+        "new",
+        "reviewing",
+        "quoted",
+        "accepted",
+        "declined",
+        "closed"
+      ]
+    },
+    "quoted_amount_ugx": {
+      "type": "number",
+      "title": "Quoted amount (UGX)"
+    },
+    "quote_notes": {
+      "type": "string",
+      "title": "Quotation notes for the customer"
+    },
+    "admin_notes": {
+      "type": "string",
+      "title": "Internal notes"
+    }
+  },
+  "required": [
+    "name",
+    "phone",
+    "description"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

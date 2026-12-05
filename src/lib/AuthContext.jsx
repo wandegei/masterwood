@@ -1,72 +1,114 @@
-import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
-import { base44, supabase } from '@/api/base44Client';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { supabase } from '@/lib/supabase'; // adjust this path to wherever your supabase client file lives
 
-const AuthContext = createContext();
+const AuthContext = createContext(null);
 
-export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+const notConfigured = () => ({
+  message: 'Supabase is not configured. Check VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.',
+});
+
+export function AuthProvider({ children }) {
+  const [session, setSession] = useState(null);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
-  const [isLoadingPublicSettings, setIsLoadingPublicSettings] = useState(false);
   const [authError, setAuthError] = useState(null);
-  const [authChecked, setAuthChecked] = useState(false);
-  const [appPublicSettings, setAppPublicSettings] = useState({});
-
-  const checkUserAuth = useCallback(async () => {
-    try {
-      const currentUser = await base44.auth.me();
-      setUser(currentUser);
-      setIsAuthenticated(true);
-      setAuthError(null);
-      return currentUser;
-    } catch {
-      setUser(null);
-      setIsAuthenticated(false);
-      return null;
-    } finally {
-      setIsLoadingAuth(false);
-      setAuthChecked(true);
-    }
-  }, []);
-
-  const checkAppState = useCallback(async () => {
-    setIsLoadingAuth(true);
-    await checkUserAuth();
-  }, [checkUserAuth]);
 
   useEffect(() => {
-    checkAppState();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session?.user) {
-        setUser(null);
-        setIsAuthenticated(false);
-        setIsLoadingAuth(false);
-        setAuthChecked(true);
-        return;
-      }
-      // Defer profile lookup to avoid doing Supabase queries inside the auth callback.
-      window.setTimeout(() => checkUserAuth(), 0);
+    if (!supabase) {
+      setAuthError({ type: 'not_configured', ...notConfigured() });
+      setIsLoadingAuth(false);
+      return undefined;
+    }
+
+    let active = true;
+
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) setAuthError({ type: 'session_error', message: error.message });
+        setSession(data?.session ?? null);
+      })
+      .catch((err) => {
+        if (active) setAuthError({ type: 'session_error', message: err.message });
+      })
+      .finally(() => {
+        if (active) setIsLoadingAuth(false);
+      });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setIsLoadingAuth(false);
     });
-    return () => subscription.unsubscribe();
-  }, [checkAppState, checkUserAuth]);
 
-  const logout = async (shouldRedirect = true) => {
-    setUser(null);
-    setIsAuthenticated(false);
-    await base44.auth.logout(shouldRedirect ? '/' : undefined);
-  };
+    return () => {
+      active = false;
+      listener?.subscription?.unsubscribe();
+    };
+  }, []);
 
-  const navigateToLogin = () => base44.auth.redirectToLogin(window.location.href);
+  // Every action returns { data, error } and never throws, so pages can show the message.
+  const signIn = useCallback(async (email, password) => {
+    if (!supabase) return { data: null, error: notConfigured() };
+    return supabase.auth.signInWithPassword({ email, password });
+  }, []);
 
-  return (
-    <AuthContext.Provider value={{ user, isAuthenticated, isLoadingAuth, isLoadingPublicSettings, authError, appPublicSettings, authChecked, logout, navigateToLogin, checkUserAuth, checkAppState }}>
-      {children}
-    </AuthContext.Provider>
+  const signUp = useCallback(async (email, password, metadata = {}) => {
+    if (!supabase) return { data: null, error: notConfigured() };
+    return supabase.auth.signUp({
+      email,
+      password,
+      options: { data: metadata, emailRedirectTo: `${window.location.origin}/login` },
+    });
+  }, []);
+
+  const signOut = useCallback(async () => {
+    if (!supabase) return { error: notConfigured() };
+    return supabase.auth.signOut();
+  }, []);
+
+  const resetPassword = useCallback(async (email) => {
+    if (!supabase) return { data: null, error: notConfigured() };
+    return supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+  }, []);
+
+  const updatePassword = useCallback(async (newPassword) => {
+    if (!supabase) return { data: null, error: notConfigured() };
+    return supabase.auth.updateUser({ password: newPassword });
+  }, []);
+
+  const navigateToLogin = useCallback(() => {
+    window.location.assign('/login');
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      session,
+      user: session?.user ?? null,
+      isAuthenticated: !!session?.user,
+      isLoadingAuth,
+      isLoadingPublicSettings: false, // kept so older components don't break
+      authError,
+      signIn,
+      signUp,
+      signOut,
+      resetPassword,
+      updatePassword,
+      // aliases for older components
+      login: signIn,
+      register: signUp,
+      logout: signOut,
+      navigateToLogin,
+    }),
+    [session, isLoadingAuth, authError, signIn, signUp, signOut, resetPassword, updatePassword, navigateToLogin]
   );
-};
 
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used within an AuthProvider');
-  return context;
-};
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
+  return ctx;
+}

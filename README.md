@@ -1,62 +1,137 @@
-# Base44 Project
+# Masterwood
 
-Use this repository to run and edit the app locally, then publish changes back through Base44.
+Masterwood is a React + Vite application deployed on Vercel and connected to Supabase for authentication, Postgres, and file storage.
 
-Any change pushed to the repo will also be reflected in the Base44 Builder.
+## Technology
 
-## Prerequisites
+- React 18 and Vite
+- Supabase via @supabase/supabase-js
+- Tailwind CSS and Radix UI components
+- Vercel hosting with SPA route rewrites
 
-1. Clone the repository using the project's Git URL.
-2. Navigate to the project directory.
-3. Install dependencies: `npm install`.
-4. Install the Base44 CLI: `npm install -g base44@latest`.
-5. Install [Deno](https://docs.deno.com/runtime/getting_started/installation/) — the local Base44 backend runs on it.
+## Requirements
 
-Run `base44 --help` (or see the [CLI reference](https://docs.base44.com/developers/references/cli/commands/introduction)) for the full command surface.
+- Node.js 20.19+ or 22.12+
+- npm
+- Supabase CLI for database development (optional for frontend-only work)
+- Docker-compatible runtime for the local Supabase stack
 
-## Run Locally
+## Run locally
 
-Three commands, from the project root:
+1. Clone the repository and open its root directory.
+2. Install the exact locked dependencies:
 
-```bash
-base44 login   # one-time per machine
-base44 link    # one-time per clone
-base44 dev     # local backend + frontend together
-```
+   ~~~bash
+   npm ci
+   ~~~
 
-Open the frontend URL that `base44 dev` prints (typically `http://localhost:5173`).
+3. Copy .env.example to .env.local and enter the Supabase project URL and publishable key.
+4. Start the frontend:
 
-Notes:
+   ~~~bash
+   npm run dev
+   ~~~
 
-- **Every fresh clone needs `base44 link`.** It writes `base44/.app.jsonc` (the app-id pointer), which is deliberately gitignored. Your app id is in the Builder URL (`app.base44.com/apps/<id>/...`); `base44 link --help` shows the non-interactive flags.
-- **`base44 dev` runs the frontend for you** (via `site.serveCommand` in this repo's `base44/config.jsonc`) — never run `npm run dev` yourself: alone it serves a UI with no backend behind it (`[base44] Proxy not enabled`, every `/api` call fails), and alongside `base44 dev` the second Vite silently takes the next port and you end up looking at the wrong one.
-- **The app must be published at least once for the UI to load under `base44 dev`.** The frontend boots by fetching app settings from the hosted app; before the first publish that fails and every page redirects to login. The local API works regardless.
-- Entities, functions, and auth run locally — entity data is **in-memory only**, wiped when `base44 dev` restarts. Everything else (Core integrations, OAuth login) is forwarded to your deployed app. Full breakdown: [Local development overview](https://docs.base44.com/developers/backend/overview/local-dev/local-development-overview).
+5. Open the local URL printed by Vite (normally http://localhost:5173).
 
-## Frontend Only, Hosted Backend
+Useful checks:
 
-To work on just the frontend against your app's live hosted backend:
+~~~bash
+npm run build
+npm run lint
+npm run typecheck
+~~~
 
-```bash
-base44 dev --remote
-```
+The production build is written to dist/.
 
-⚠️ In this mode writes go to your app's **production data** — plain `base44 dev` keeps everything local.
+## Environment variables
 
-## Publish Your Changes
+| Variable | Purpose |
+| --- | --- |
+| VITE_SUPABASE_URL | Supabase project URL |
+| VITE_SUPABASE_PUBLISHABLE_KEY | Supabase publishable key for the browser |
 
-After pushing your changes to git, open the Base44 dashboard and publish the app:
+Set these variables in Vercel under Project → Settings → Environment Variables for the environments that need them. Redeploy after changing environment variables.
 
-```bash
-base44 dashboard open
-```
+Never place a Supabase service_role key, secret key, database password, or access token in a VITE_* variable or commit it to Git. The .env.example file contains placeholders only.
 
-This repo syncs to Base44 through git, so publish from the dashboard rather than `base44 deploy` — a CLI deploy ships your local tree directly, bypassing the sync, and the deployed state silently diverges from the repo.
+## Supabase project and migrations
 
-## Docs & Support
+The production Supabase project reference is xdkztbibypmaexvgsvib. Local CLI settings are in supabase/config.toml.
 
-GitHub integration: [https://docs.base44.com/developers/app-code/local-development/github](https://docs.base44.com/developers/app-code/local-development/github)
+To authenticate, link the project, and inspect migration history:
 
-Local development: [https://docs.base44.com/developers/backend/overview/local-dev/local-development-overview](https://docs.base44.com/developers/backend/overview/local-dev/local-development-overview)
+~~~bash
+supabase login
+supabase link
+supabase migration list --remote
+~~~
 
-Support: [https://app.base44.com/support](https://app.base44.com/support)
+Choose the Masterwood production project when prompted. Listing migration history is read-only.
+
+### Important: reconcile production migration history before pushing
+
+The repository contains two SQL migrations:
+
+- supabase/migrations/202612030001_initial_schema.sql — original tables, functions, triggers, RLS, and storage policies.
+- supabase/migrations/20261205120000_harden_rls_and_function_privileges.sql — records security hardening that was already applied directly to production and verified.
+
+The production database was changed outside the CLI migration-history workflow. The fact that these files exist in Git does not prove their timestamps are recorded as applied in the remote supabase_migrations.schema_migrations table.
+
+Do not run supabase db push, supabase db reset --remote, or either SQL file manually against production until the live schema and remote migration history have been inspected and reconciled.
+
+Before any production migration deployment:
+
+1. Take a database backup.
+2. Inspect remote migration history and compare the live tables, policies, functions, triggers, and storage policies with both committed migrations.
+3. If the live database already contains the changes, reconcile the migration history deliberately. Do not re-execute the SQL just to create history.
+4. Review supabase db push --dry-run --remote and investigate any unexpected proposed changes.
+5. Only after review and approval, apply the intended migrations with supabase db push --remote.
+
+For a disposable local development database:
+
+~~~bash
+supabase start
+supabase db reset
+~~~
+
+This replays migrations against the local stack and resets that local database. Never use remote reset commands on production.
+
+Create future migration files with the CLI:
+
+~~~bash
+supabase migration new describe_your_change
+~~~
+
+Test locally, commit the migration, and coordinate one person to deploy each approved production change.
+
+## Application migration notes
+
+The frontend includes a Supabase-backed compatibility adapter at src/api/base44Client.js. Existing screens still use familiar Base44-shaped entity and auth method names through this adapter.
+
+Some legacy Base44-named files, entity definitions, and configuration remain in the repository. Their presence does not prove that the production website still uses the Base44 hosted backend. Audit every remaining reference before deleting legacy files.
+
+See SUPABASE_MIGRATION.md for known gaps and the production-readiness checklist.
+
+## Vercel deployment
+
+vercel.json configures:
+
+- Build command: npm run build
+- Output directory: dist
+- SPA rewrite to index.html for client-side routes
+
+Connect this GitHub repository to Vercel and use master as the production branch. Add the two public Supabase environment variables in Vercel settings.
+
+Use a separate Supabase project for untrusted preview deployments where possible. Do not point preview builds at production data unless that is intentional.
+
+A successful Vercel build verifies compilation only. It does not prove that authentication, database permissions, uploads, checkout, or the full user journey work. Test those separately before release.
+
+## Security reminders
+
+- Keep Row Level Security enabled on all exposed tables.
+- Use the publishable key in the browser; never expose service-role or secret keys.
+- Enforce authorization in database policies or trusted server-side code, not only in browser checks.
+- Validate prices, order totals, delivery charges, and payment status on a trusted server before accepting real payments.
+- Keep customer request files private and issue signed URLs only to authorized users.
+- Never commit .env.local, database passwords, tokens, or private credentials.

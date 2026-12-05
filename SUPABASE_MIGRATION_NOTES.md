@@ -10,24 +10,24 @@ The application is a React + Vite frontend deployed through Vercel. Supabase is 
 - The security hardening was applied directly to the production Supabase project and verified before its SQL was committed to GitHub.
 - Some Base44-named compatibility files, entity JSONC definitions, old configuration, and Base44-hosted asset URLs remain. Audit each before removing it.
 
-## Database migrations — production warning
+## Verified production migration status
 
-Files in supabase/migrations/:
+The connected production Supabase project currently reports an empty migration-history list. Its live database does contain the nine application tables, RLS policies, storage policies, and the previously applied security hardening.
 
-1. 202612030001_initial_schema.sql — initial tables, functions, triggers, RLS policies, and storage policies.
-2. 20261205120000_harden_rls_and_function_privileges.sql — security changes already applied to production.
+The committed SQL files do not yet reproduce the complete live policy state. In particular, the live database has active-only public SELECT policies for categories and products, plus a public SELECT policy for site_settings. The initial schema migration creates older broad-read policies; the security migration drops those policies but does not create the live replacements.
 
-The production database was initially configured outside the Supabase CLI migration-history workflow. Do not assume that the remote supabase_migrations.schema_migrations table contains either timestamp. Do not blindly run supabase db push or execute these SQL files again against production.
+Therefore, the current migrations are not yet a verified clean-install baseline. Do not run supabase db push, supabase db reset --remote, or supabase db reset expecting them to recreate production accurately. Do not execute the two SQL files manually against production.
 
-Before using the CLI to deploy migrations:
+## Recommended baseline recovery
 
-1. Take a database backup.
-2. Inspect remote history with supabase migration list --remote.
-3. Compare the live schema, RLS policies, functions, triggers, and storage policies against the committed migrations.
-4. Reconcile migration history only after confirming which migrations are already reflected in the live database. Do not re-run SQL merely to create history.
-5. Review supabase db push --dry-run --remote and resolve any unexpected changes before a production write.
+1. Take a fresh production database backup.
+2. Use the Supabase CLI to pull a schema baseline from the live project in a separate review branch/worktree.
+3. Review the generated SQL for tables, constraints, RLS policies, functions, triggers, storage policies, grants, extensions, and buckets.
+4. Reconcile the generated baseline with the two committed SQL files. Preserve existing migration history and document superseded files rather than silently rewriting migrations.
+5. Test a clean local stack and verify catalogue reads, admin access, customer submissions, and private request-file access.
+6. Inspect remote migration history and review supabase db push --dry-run --remote before any approved production deployment.
 
-For a disposable local database, use supabase start and supabase db reset. This resets the local database only. Never reset the hosted production database.
+The Supabase CLI v3 uses the local stack by default for database commands. Use --remote explicitly for hosted database operations. Never use remote reset commands on production.
 
 ## Frontend environment
 

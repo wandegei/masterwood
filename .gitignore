@@ -38,3 +38,6 @@ supabase/.branches/
 
 # Legacy Base44 local app link
 base44/.app.jsonc
+
+# Local database backups (do not commit)
+/backups/

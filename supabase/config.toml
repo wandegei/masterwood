@@ -1,0 +1,3 @@
+# Local Supabase CLI configuration for Masterwood.
+# This identifier is local tooling metadata, not a secret.
+project_id = "masterwood"

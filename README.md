@@ -13,10 +13,10 @@ Masterwood is a React + Vite application deployed on Vercel and connected to Sup
 
 - Node.js 20.19+ or 22.12+
 - npm
-- Supabase CLI for database development (optional for frontend-only work)
+- Supabase CLI for database development
 - Docker-compatible runtime for the local Supabase stack
 
-## Run locally
+## Run the frontend locally
 
 1. Clone the repository and open its root directory.
 2. Install the exact locked dependencies:
@@ -69,33 +69,24 @@ supabase migration list --remote
 
 Choose the Masterwood production project when prompted. Listing migration history is read-only.
 
-### Important: reconcile production migration history before pushing
+### Important: production migration history is not yet reconciled
 
-The repository contains two SQL migrations:
+I inspected the production project directly. The Supabase migration list currently returns no recorded migration entries. The live database does contain the nine application tables, RLS policies, storage policies, and the security-hardening changes.
 
-- supabase/migrations/202612030001_initial_schema.sql — original tables, functions, triggers, RLS, and storage policies.
-- supabase/migrations/20261205120000_harden_rls_and_function_privileges.sql — records security hardening that was already applied directly to production and verified.
+There is also a material difference between the live database and the committed SQL files: production has active-only public read policies for categories and products, and a public site-settings read policy. The initial SQL creates broad read policies, while the hardening SQL removes those policies but does not create the active-only replacements. Those live policies were therefore created outside the committed migration history.
 
-The production database was changed outside the CLI migration-history workflow. The fact that these files exist in Git does not prove their timestamps are recorded as applied in the remote supabase_migrations.schema_migrations table.
+For these reasons, the two existing migration files are not yet a complete, verified rebuild of production. Do not run supabase db push, supabase db reset --remote, or supabase db reset locally expecting it to recreate the production schema. Do not execute either SQL file manually against production.
 
-Do not run supabase db push, supabase db reset --remote, or either SQL file manually against production until the live schema and remote migration history have been inspected and reconciled.
+### Safe next migration steps
 
-Before any production migration deployment:
+1. Take a fresh database backup.
+2. Use the Supabase CLI to pull a schema baseline from the live project into a separate review branch/worktree. Review the generated SQL carefully, including policies, functions, triggers, storage policies, extensions, grants, and bucket configuration.
+3. Compare the generated baseline against the two existing SQL files. Decide which files are historical records and which should be the canonical baseline for a clean database. Preserve the history and explain any superseded migrations; do not silently rewrite migrations that may have been used elsewhere.
+4. Test the proposed baseline on a disposable local Supabase stack and verify that public active catalogue reads, admin access, customer submissions, and private request-file access match production.
+5. Only after the baseline and migration history are reconciled, use supabase migration list --remote and supabase db push --dry-run --remote to review any proposed production changes.
+6. Apply production migrations only after the dry run is understood, the backup is confirmed, and the change is approved.
 
-1. Take a database backup.
-2. Inspect remote migration history and compare the live tables, policies, functions, triggers, and storage policies with both committed migrations.
-3. If the live database already contains the changes, reconcile the migration history deliberately. Do not re-execute the SQL just to create history.
-4. Review supabase db push --dry-run --remote and investigate any unexpected proposed changes.
-5. Only after review and approval, apply the intended migrations with supabase db push --remote.
-
-For a disposable local development database:
-
-~~~bash
-supabase start
-supabase db reset
-~~~
-
-This replays migrations against the local stack and resets that local database. Never use remote reset commands on production.
+Supabase CLI v3 targets the local stack by default for database commands. Use --remote explicitly when intentionally targeting a hosted project, and never use remote reset commands on production.
 
 Create future migration files with the CLI:
 
@@ -103,7 +94,7 @@ Create future migration files with the CLI:
 supabase migration new describe_your_change
 ~~~
 
-Test locally, commit the migration, and coordinate one person to deploy each approved production change.
+Test each change locally, commit the migration, and coordinate one person to deploy each approved production change.
 
 ## Application migration notes
 

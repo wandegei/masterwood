@@ -102,7 +102,7 @@ export default function AdminProjects() {
               <AdminTextarea rows={3} value={editing.description || ''} onChange={(e) => setEditing({ ...editing, description: e.target.value })} />
             </AdminField>
             <div className="sm:col-span-2">
-              <AdminImageList label="Photographs" value={editing.images || []} onChange={(images) => setEditing({ ...editing, images })} hint="The first image is used as the cover." />
+              <AdminImageList label="Photographs" value={editing.images || []} onChange={(images) => setEditing({ ...editing, images })} bucket="project-images" hint="The first image is used as the cover." />
             </div>
             <div className="flex items-end gap-6 pb-2 sm:col-span-2">
               <AdminToggle label="Featured" checked={editing.featured} onChange={(featured) => setEditing({ ...editing, featured })} />

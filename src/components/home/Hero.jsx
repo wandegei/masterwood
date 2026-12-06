@@ -14,7 +14,7 @@ export default function Hero() {
         <div className="relative min-h-[380px] overflow-hidden lg:min-h-[720px]">
           <Image
             src={HERO_IMAGE}
-            alt="A carpenter's hands planing a length of mahogany in the Woodline workshop"
+            alt="A chair being made in the Woodline workshop"
             fittingType="fill"
             className="h-full w-full object-cover"
             loading="eager"

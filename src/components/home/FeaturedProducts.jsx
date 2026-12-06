@@ -4,12 +4,11 @@ import { ArrowUpRight } from 'lucide-react';
 import Reveal from '@/components/site/Reveal';
 import ProductCard from '@/components/site/ProductCard';
 import { base44 } from '@/api/base44Client';
-import { sampleProducts } from '@/data/sampleCatalog';
 
 const asArray = (result) => (Array.isArray(result) ? result : result?.items || []);
 
 export default function FeaturedProducts() {
-  const [products, setProducts] = useState(sampleProducts);
+  const [products, setProducts] = useState([]);
 
   useEffect(() => {
     base44.entities.Product.filter({ active: true, featured: true }, { sort: 'sort_order', limit: 6 })
@@ -22,10 +21,12 @@ export default function FeaturedProducts() {
           ).catch(() => []);
           rows = asArray(fallback);
         }
-        if (rows.length) setProducts(rows);
+        setProducts(rows);
       })
-      .catch(() => {});
+      .catch(() => setProducts([]));
   }, []);
+
+  if (!products.length) return null;
 
   return (
     <section className="border-y border-wood/20 bg-ivory-deep/50">

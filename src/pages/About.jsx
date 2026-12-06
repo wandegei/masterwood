@@ -5,9 +5,9 @@ import Reveal from '@/components/site/Reveal';
 import CraftProcess from '@/components/home/CraftProcess';
 
 const WORKSHOP_IMAGE =
-  'https://media.base44.com/images/public/6adf4e5655a7046e500a2cb6/58408bcfd_generated_image.png';
+  'https://xdkztbibypmaexvgsvib.supabase.co/storage/v1/object/public/project-images/WhatsApp%20Image%202026-12-04%20at%204.53.36%20PM.jpeg';
 const DRAWINGS_IMAGE =
-  'https://media.base44.com/images/public/6adf4e5655a7046e500a2cb6/2237a787c_generated_image.png';
+  'https://xdkztbibypmaexvgsvib.supabase.co/storage/v1/object/public/project-images/WhatsApp%20Image%202026-12-04%20at%204.57.39%20PM.jpeg';
 
 const VALUES = [
   {
@@ -78,7 +78,7 @@ export default function About() {
               <span className="italic">decisions</span>
             </h2>
             <div className="mt-8 aspect-[3/2] overflow-hidden bg-ivory">
-              <Image src={DRAWINGS_IMAGE} alt="Technical drawings and timber samples on a table" fittingType="fill" className="h-full w-full object-cover" />
+              <Image src={DRAWINGS_IMAGE} alt="Wooden cabinet and finished furniture in the Woodline portfolio" fittingType="fill" className="h-full w-full object-cover" />
             </div>
           </Reveal>
 

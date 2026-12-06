@@ -4,21 +4,22 @@ import { ArrowUpRight } from 'lucide-react';
 import { Image } from '@/components/ui/image';
 import Reveal from '@/components/site/Reveal';
 import { base44 } from '@/api/base44Client';
-import { sampleCategories } from '@/data/sampleCatalog';
 
 const asArray = (result) => (Array.isArray(result) ? result : result?.items || []);
 
 export default function CategoryGrid() {
-  const [categories, setCategories] = useState(sampleCategories);
+  const [categories, setCategories] = useState([]);
 
   useEffect(() => {
     base44.entities.Category.filter({ active: true }, { sort: 'sort_order', limit: 12 })
       .then((result) => {
         const rows = asArray(result);
-        if (rows.length) setCategories(rows);
+        setCategories(rows);
       })
-      .catch(() => {});
+      .catch(() => setCategories([]));
   }, []);
+
+  if (!categories.length) return null;
 
   return (
     <section className="mx-auto max-w-[1400px] px-6 py-20 lg:px-10 lg:py-28">

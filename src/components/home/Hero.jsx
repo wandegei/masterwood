@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { Image } from '@/components/ui/image';
 
 const HERO_IMAGE =
-  'https://media.base44.com/images/public/6adf4e5655a7046e500a2cb6/941e19894_generated_f0d312bd.png';
+  'https://xdkztbibypmaexvgsvib.supabase.co/storage/v1/object/public/project-images/WhatsApp%20Image%202026-12-04%20at%204.53.36%20PM.jpeg';
 
 const PILLARS = ['Solid hardwood', 'Made to order', 'Trade & commercial'];
 
@@ -14,7 +14,7 @@ export default function Hero() {
         <div className="relative min-h-[380px] overflow-hidden lg:min-h-[720px]">
           <Image
             src={HERO_IMAGE}
-            alt="A carpenter's hands planing a length of mahogany in the Woodline workshop"
+            alt="A chair being made in the Woodline workshop"
             fittingType="fill"
             className="h-full w-full object-cover"
             loading="eager"

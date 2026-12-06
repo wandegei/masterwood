@@ -4,21 +4,22 @@ import { ArrowUpRight } from 'lucide-react';
 import { Image } from '@/components/ui/image';
 import Reveal from '@/components/site/Reveal';
 import { base44 } from '@/api/base44Client';
-import { sampleProjects } from '@/data/sampleCatalog';
 
 const asArray = (result) => (Array.isArray(result) ? result : result?.items || []);
 
 export default function PortfolioPreview() {
-  const [projects, setProjects] = useState(sampleProjects);
+  const [projects, setProjects] = useState([]);
 
   useEffect(() => {
     base44.entities.Project.list({ sort: 'sort_order', limit: 2 })
       .then((result) => {
         const rows = asArray(result);
-        if (rows.length) setProjects(rows);
+        setProjects(rows);
       })
-      .catch(() => {});
+      .catch(() => setProjects([]));
   }, []);
+
+  if (!projects.length) return null;
 
   return (
     <section className="mx-auto max-w-[1400px] px-6 py-20 lg:px-10 lg:py-28">

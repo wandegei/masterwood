@@ -152,8 +152,11 @@ export const base44 = {
   app: { async getPublicSettings() { return {}; } },
   integrations: {
     Core: {
-      async UploadPublicFile({ file }) {
-        const bucket = file.type?.startsWith('image/') ? 'product-images' : 'product-images';
+      async UploadPublicFile({ file, bucket = 'product-images' }) {
+        if (!['product-images', 'project-images'].includes(bucket)) {
+          throw new Error('Unsupported public image bucket.');
+        }
+        if (!file?.type?.startsWith('image/')) throw new Error('Only image files can be uploaded here.');
         const path = `${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
         const { error } = await supabase.storage.from(bucket).upload(path, file, { upsert: false, contentType: file.type });
         if (error) throw error;

@@ -90,14 +90,14 @@ export default function AdminCategories({ onChange }) {
       const detail = error?.code === '23505'
         ? 'That URL slug is already in use. Choose a different slug.'
         : (error?.message || 'Please check your connection and admin access, then try again.');
-      setMessage({ type: 'error', text: \`Category could not be saved. \${detail}\` });
+      setMessage({ type: 'error', text: `Category could not be saved. ${detail}` });
     } finally {
       setSaving(false);
     }
   };
 
   const remove = async (category) => {
-    const confirmed = window.confirm(\`Delete “\${category.name}”? This cannot be undone. If products use this category, deactivate it instead.\`);
+    const confirmed = window.confirm(`Delete “${category.name}”? This cannot be undone. If products use this category, deactivate it instead.`);
     if (!confirmed) return;
 
     setDeletingId(category.id);
@@ -129,7 +129,7 @@ export default function AdminCategories({ onChange }) {
       aside={
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={load} disabled={loading || saving} className="inline-flex min-h-10 items-center gap-2 border border-forest/25 px-3 text-[0.68rem] uppercase tracking-[0.12em] text-forest hover:border-forest disabled:opacity-50">
-            <RefreshCw className={\`h-3.5 w-3.5 \${loading ? 'animate-spin' : ''}\`} /> Refresh
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </button>
           <button type="button" onClick={openNew} disabled={saving} className="inline-flex min-h-10 items-center gap-2 bg-forest px-4 text-[0.68rem] uppercase tracking-[0.16em] text-ivory hover:bg-forest-deep disabled:opacity-50">
             <Plus className="h-3.5 w-3.5" /> New category
@@ -138,7 +138,7 @@ export default function AdminCategories({ onChange }) {
       }
     >
       {message && (
-        <div role="status" className={\`mb-4 flex items-start gap-2 border px-4 py-3 text-[0.78rem] \${message.type === 'error' ? 'border-red-300 bg-red-50 text-red-800' : 'border-forest/20 bg-forest/5 text-forest'}\`}>
+        <div role="status" className={`mb-4 flex items-start gap-2 border px-4 py-3 text-[0.78rem] ${message.type === 'error' ? 'border-red-300 bg-red-50 text-red-800' : 'border-forest/20 bg-forest/5 text-forest'}`}>
           {message.type === 'error' ? <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}
           <span>{message.text}</span>
         </div>
@@ -211,17 +211,17 @@ export default function AdminCategories({ onChange }) {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm text-forest">{category.name}</p>
-                <span className={\`border px-2 py-0.5 text-[0.62rem] uppercase tracking-[0.1em] \${category.active ? 'border-forest/20 bg-forest/5 text-forest' : 'border-wood/25 bg-wood/5 text-forest/45'}\`}>
+                <span className={`border px-2 py-0.5 text-[0.62rem] uppercase tracking-[0.1em] ${category.active ? 'border-forest/20 bg-forest/5 text-forest' : 'border-wood/25 bg-wood/5 text-forest/45'}`}>
                   {category.active ? 'Visible' : 'Hidden'}
                 </span>
               </div>
               <p className="mt-0.5 truncate text-[0.7rem] text-forest/45">{category.blurb || category.slug || 'No description added'}</p>
             </div>
             <div className="flex gap-2">
-              <button type="button" onClick={() => openEdit(category)} aria-label={\`Edit \${category.name}\`} className="flex h-9 w-9 items-center justify-center border border-wood/25 text-forest/60 hover:border-forest hover:text-forest">
+              <button type="button" onClick={() => openEdit(category)} aria-label={`Edit ${category.name}`} className="flex h-9 w-9 items-center justify-center border border-wood/25 text-forest/60 hover:border-forest hover:text-forest">
                 <Pencil className="h-3.5 w-3.5" />
               </button>
-              <button type="button" onClick={() => remove(category)} disabled={deletingId === category.id || saving} aria-label={\`Delete \${category.name}\`} className="flex h-9 w-9 items-center justify-center border border-wood/25 text-forest/40 hover:border-destructive hover:text-destructive disabled:opacity-40">
+              <button type="button" onClick={() => remove(category)} disabled={deletingId === category.id || saving} aria-label={`Delete ${category.name}`} className="flex h-9 w-9 items-center justify-center border border-wood/25 text-forest/40 hover:border-destructive hover:text-destructive disabled:opacity-40">
                 {deletingId === category.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
               </button>
             </div>

@@ -121,7 +121,7 @@ export default function AdminRequests() {
       request.quote_notes ? `Quotation details: ${request.quote_notes}` : '',
       '',
       'Thank you for considering Woodline Interiors. Please reply to confirm whether you accept this quotation so we can plan the next steps.',
-    ].filter(Boolean).join('\\n');
+    ].filter(Boolean).join('\n');
     try {
       await navigator.clipboard.writeText(quote);
       setMessage({ type: 'success', text: 'Customer quotation copied. You can now paste it into your customer message.' });

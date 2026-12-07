@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, ChevronDown, FileImage, Loader2, RefreshCw } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronDown, Clipboard, FileImage, Loader2, RefreshCw } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { AdminField, AdminInput, AdminSection, AdminSelect, AdminTextarea } from './fields';
 import { formatUGX, shortDate } from '@/lib/format';
@@ -10,10 +10,17 @@ const STATUSES = [
   { value: 'reviewing', label: 'Reviewing' },
   { value: 'quoted', label: 'Quoted' },
   { value: 'accepted', label: 'Accepted' },
+  { value: 'in_production', label: 'In production' },
+  { value: 'ready', label: 'Ready' },
+  { value: 'completed', label: 'Completed' },
   { value: 'declined', label: 'Declined' },
   { value: 'closed', label: 'Closed' },
 ];
 const FILTERS = [{ value: 'all', label: 'All requests' }, ...STATUSES];
+const ACTIVE_STAGES = ['new', 'reviewing', 'quoted', 'accepted', 'in_production', 'ready', 'completed'];
+
+const statusLabel = (value) => STATUSES.find((item) => item.value === value)?.label || value || 'New';
+const amountText = (value) => value === null || value === undefined || value === '' ? '' : formatUGX(value);
 
 export default function AdminRequests() {
   const [requests, setRequests] = useState([]);
@@ -67,14 +74,14 @@ export default function AdminRequests() {
 
   const save = async (request) => {
     if (saving) return;
-    const amountText = String(draft.quoted_amount_ugx ?? '').trim();
-    const amount = amountText === '' ? null : Number(amountText);
-    if (amount !== null && (!Number.isFinite(amount) || amount < 0)) {
-      setMessage({ type: 'error', text: 'Enter a valid quotation amount of zero or more UGX.' });
+    const amountTextValue = String(draft.quoted_amount_ugx ?? '').trim();
+    const amount = amountTextValue === '' ? null : Number(amountTextValue);
+    if (amount !== null && (!Number.isFinite(amount) || amount <= 0)) {
+      setMessage({ type: 'error', text: 'Enter a valid quotation amount greater than zero UGX, or leave it blank.' });
       return;
     }
-    if (draft.status === 'quoted' && amount === null) {
-      setMessage({ type: 'error', text: 'Add the quotation amount before marking this request as quoted.' });
+    if (['quoted', 'accepted', 'in_production', 'ready', 'completed'].includes(draft.status) && amount === null) {
+      setMessage({ type: 'error', text: 'Prepare and enter the quotation amount before moving this request beyond review.' });
       return;
     }
 
@@ -98,6 +105,31 @@ export default function AdminRequests() {
     }
   };
 
+  const copyQuotation = async (request) => {
+    const price = amountText(request.quoted_amount_ugx);
+    if (!price) {
+      setMessage({ type: 'error', text: 'Add and save a quotation amount before copying the quotation.' });
+      return;
+    }
+    const quote = [
+      'WOODLINE INTERIORS',
+      'CUSTOM FURNITURE QUOTATION',
+      `Reference: ${request.request_ref || 'Pending reference'}`,
+      `Customer: ${request.name}`,
+      `Project: ${request.project_type || 'Custom commission'}`,
+      `Quotation: ${price}`,
+      request.quote_notes ? `Quotation details: ${request.quote_notes}` : '',
+      '',
+      'Thank you for considering Woodline Interiors. Please reply to confirm whether you accept this quotation so we can plan the next steps.',
+    ].filter(Boolean).join('\\n');
+    try {
+      await navigator.clipboard.writeText(quote);
+      setMessage({ type: 'success', text: 'Customer quotation copied. You can now paste it into your customer message.' });
+    } catch {
+      setMessage({ type: 'error', text: 'Could not copy the quotation. Please check your browser clipboard permission.' });
+    }
+  };
+
   const openPhoto = async (fileUri) => {
     setPhotoError('');
     try {
@@ -109,14 +141,18 @@ export default function AdminRequests() {
     }
   };
 
-  const statusLabel = (value) => STATUSES.find((item) => item.value === value)?.label || value || 'New';
-  const newCount = requests.filter((request) => (request.status || 'new') === 'new').length;
-  const quotedCount = requests.filter((request) => request.status === 'quoted').length;
+  const counts = {
+    new: requests.filter((request) => (request.status || 'new') === 'new').length,
+    reviewing: requests.filter((request) => request.status === 'reviewing').length,
+    quoted: requests.filter((request) => request.status === 'quoted').length,
+    active: requests.filter((request) => ['accepted', 'in_production', 'ready'].includes(request.status)).length,
+    completed: requests.filter((request) => request.status === 'completed').length,
+  };
 
   return (
     <AdminSection
       title="Custom requests"
-      description="Review furniture commissions, customer requirements and private reference photographs. Prepare quotations and track each request without deleting customer history."
+      description="Manage each furniture commission from first review and quotation through customer acceptance, production and completion. Customer history is retained."
       aside={
         <button type="button" onClick={load} disabled={loading || saving} className="inline-flex min-h-10 items-center gap-2 border border-forest/25 px-3 text-[0.68rem] uppercase tracking-[0.12em] text-forest hover:border-forest disabled:opacity-50">
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
@@ -130,15 +166,19 @@ export default function AdminRequests() {
         </div>
       )}
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-2">
-        <div className="border border-wood/20 bg-ivory/50 px-4 py-3">
-          <p className="text-[0.65rem] uppercase tracking-[0.14em] text-forest/45">New requests</p>
-          <p className="mt-1 text-xl text-forest">{newCount}</p>
-        </div>
-        <div className="border border-wood/20 bg-ivory/50 px-4 py-3">
-          <p className="text-[0.65rem] uppercase tracking-[0.14em] text-forest/45">Quoted</p>
-          <p className="mt-1 text-xl text-forest">{quotedCount}</p>
-        </div>
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {[
+          ['New', counts.new],
+          ['Reviewing', counts.reviewing],
+          ['Quoted', counts.quoted],
+          ['Accepted / active', counts.active],
+          ['Completed', counts.completed],
+        ].map(([label, count]) => (
+          <div key={label} className="border border-wood/20 bg-ivory/50 px-4 py-3">
+            <p className="text-[0.65rem] uppercase tracking-[0.14em] text-forest/45">{label}</p>
+            <p className="mt-1 text-xl text-forest">{count}</p>
+          </div>
+        ))}
       </div>
 
       <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_220px]">
@@ -159,77 +199,108 @@ export default function AdminRequests() {
           <p className="py-8 text-center text-sm text-forest/50">No requests match this search or status filter.</p>
         )}
 
-        {visibleRequests.map((request) => (
-          <div key={request.id} className="py-3">
-            <button type="button" aria-expanded={openId === request.id} onClick={() => (openId === request.id ? setOpenId(null) : startEdit(request))} className="flex w-full flex-wrap items-center gap-3 text-left">
-              <div className="min-w-[180px] flex-1">
-                <p className="text-sm text-forest">{request.name} <span className="font-mono text-[0.7rem] text-forest/40">{request.request_ref}</span></p>
-                <p className="text-[0.72rem] text-forest/45">{request.project_type || 'Custom commission'} · {request.phone} · {shortDate(request.created_date)}</p>
-              </div>
-              {request.budget_ugx ? <p className="text-[0.75rem] text-forest/60">Budget {formatUGX(request.budget_ugx)}</p> : null}
-              {request.quoted_amount_ugx ? <p className="text-[0.75rem] text-forest/60">Quote {formatUGX(request.quoted_amount_ugx)}</p> : null}
-              <span className="border border-forest/20 bg-forest/5 px-2 py-1 text-[0.6rem] uppercase tracking-[0.14em] text-forest">{statusLabel(request.status)}</span>
-              <ChevronDown className={`h-4 w-4 text-forest/35 transition-transform ${openId === request.id ? 'rotate-180' : ''}`} />
-            </button>
+        {visibleRequests.map((request) => {
+          const currentStatus = request.status || 'new';
+          const stageIndex = ACTIVE_STAGES.indexOf(currentStatus);
+          const isTerminal = ['declined', 'closed'].includes(currentStatus);
+          return (
+            <div key={request.id} className="py-3">
+              <button type="button" aria-expanded={openId === request.id} onClick={() => (openId === request.id ? setOpenId(null) : startEdit(request))} className="flex w-full flex-wrap items-center gap-3 text-left">
+                <div className="min-w-[180px] flex-1">
+                  <p className="text-sm text-forest">{request.name} <span className="font-mono text-[0.7rem] text-forest/40">{request.request_ref}</span></p>
+                  <p className="text-[0.72rem] text-forest/45">{request.project_type || 'Custom commission'} · {request.phone} · {shortDate(request.created_date)}</p>
+                </div>
+                {request.budget_ugx ? <p className="text-[0.75rem] text-forest/60">Budget {formatUGX(request.budget_ugx)}</p> : null}
+                {request.quoted_amount_ugx ? <p className="text-[0.75rem] text-forest/60">Quote {formatUGX(request.quoted_amount_ugx)}</p> : null}
+                <span className="border border-forest/20 bg-forest/5 px-2 py-1 text-[0.6rem] uppercase tracking-[0.14em] text-forest">{statusLabel(currentStatus)}</span>
+                <ChevronDown className={`h-4 w-4 text-forest/35 transition-transform ${openId === request.id ? 'rotate-180' : ''}`} />
+              </button>
 
-            {openId === request.id && (
-              <div className="mt-4 grid gap-6 border border-wood/20 bg-ivory/60 p-4 lg:grid-cols-2">
-                <div className="space-y-3 text-[0.82rem] leading-relaxed text-forest/70">
-                  <div>
-                    <p className="field-label">Customer</p>
-                    <p className="mt-1">{request.name}</p>
-                    <p>{request.phone}</p>
-                    {request.email && <p>{request.email}</p>}
-                    {request.delivery_city && <p>{request.delivery_city}</p>}
-                  </div>
-                  <div className="border-t border-wood/20 pt-3">
-                    <p className="field-label">Project requirements</p>
-                    <p className="mt-1 whitespace-pre-line">{request.description}</p>
-                    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[0.78rem]">
-                      {[['Project', request.project_type], ['Room', request.room], ['Dimensions', request.dimensions], ['Material', request.materials], ['Finish', request.finishes], ['Timeline', request.timeline], ['Customer budget', request.budget_ugx ? formatUGX(request.budget_ugx) : 'Not provided']]
-                        .filter(([, value]) => value)
-                        .map(([label, value]) => <div key={label}><dt className="text-forest/40">{label}</dt><dd className="text-forest/75">{value}</dd></div>)}
-                    </dl>
-                  </div>
-                  {!!request.file_uris?.length && (
-                    <div className="border-t border-wood/20 pt-3">
-                      <p className="field-label">Private reference photographs</p>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {request.file_uris.map((uri, index) => (
-                          <button key={uri} type="button" onClick={() => openPhoto(uri)} className="inline-flex min-h-9 items-center gap-1.5 border border-wood/30 px-3 text-[0.68rem] uppercase tracking-[0.12em] text-forest/70 hover:border-forest/50">
-                            <FileImage className="h-3.5 w-3.5" /> Photo {index + 1}
-                          </button>
-                        ))}
-                      </div>
-                      {photoError && <p className="mt-2 text-[0.7rem] text-destructive">{photoError}</p>}
+              {openId === request.id && (
+                <div className="mt-4 grid gap-6 border border-wood/20 bg-ivory/60 p-4 lg:grid-cols-2">
+                  <div className="space-y-3 text-[0.82rem] leading-relaxed text-forest/70">
+                    <div>
+                      <p className="field-label">Customer</p>
+                      <p className="mt-1">{request.name}</p>
+                      <p>{request.phone}</p>
+                      {request.email && <p>{request.email}</p>}
+                      {request.delivery_city && <p>{request.delivery_city}</p>}
                     </div>
-                  )}
-                </div>
+                    <div className="border-t border-wood/20 pt-3">
+                      <p className="field-label">Project requirements</p>
+                      <p className="mt-1 whitespace-pre-line">{request.description}</p>
+                      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[0.78rem]">
+                        {[
+                          ['Project', request.project_type],
+                          ['Room', request.room],
+                          ['Dimensions', request.dimensions],
+                          ['Material', request.materials],
+                          ['Finish', request.finishes],
+                          ['Timeline', request.timeline],
+                          ['Customer budget', request.budget_ugx ? formatUGX(request.budget_ugx) : 'Not provided'],
+                        ].filter(([, value]) => value).map(([label, value]) => (
+                          <div key={label}><dt className="text-forest/40">{label}</dt><dd className="text-forest/75">{value}</dd></div>
+                        ))}
+                      </dl>
+                    </div>
+                    {!!request.file_uris?.length && (
+                      <div className="border-t border-wood/20 pt-3">
+                        <p className="field-label">Private reference photographs</p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {request.file_uris.map((uri, index) => (
+                            <button key={uri} type="button" onClick={() => openPhoto(uri)} className="inline-flex min-h-9 items-center gap-1.5 border border-wood/30 px-3 text-[0.68rem] uppercase tracking-[0.12em] text-forest/70 hover:border-forest/50">
+                              <FileImage className="h-3.5 w-3.5" /> Photo {index + 1}
+                            </button>
+                          ))}
+                        </div>
+                        {photoError && <p className="mt-2 text-[0.7rem] text-destructive">{photoError}</p>}
+                      </div>
+                    )}
+                    <div className="border-t border-wood/20 pt-3">
+                      <p className="field-label">Progress</p>
+                      {isTerminal ? (
+                        <p className="mt-2 text-sm text-forest/65">This request is {statusLabel(currentStatus).toLowerCase()}.</p>
+                      ) : (
+                        <ol className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                          {ACTIVE_STAGES.map((stage, index) => (
+                            <li key={stage} className={`border px-2 py-2 text-[0.62rem] uppercase tracking-[0.08em] ${index <= stageIndex ? 'border-forest bg-forest/5 text-forest' : 'border-wood/20 text-forest/35'}`}>
+                              <span className="mr-1">{index < stageIndex ? '✓' : index + 1 + '.'}</span>{statusLabel(stage)}
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </div>
+                  </div>
 
-                <div className="space-y-3">
-                  <AdminField label="Request status">
-                    <AdminSelect value={draft.status} onChange={(event) => setDraft((current) => ({ ...current, status: event.target.value }))} options={STATUSES} />
-                  </AdminField>
-                  <AdminField label="Quotation amount (UGX)" hint="Leave blank until the workshop has prepared a price.">
-                    <AdminInput type="number" min="0" step="1" value={draft.quoted_amount_ugx} onChange={(event) => setDraft((current) => ({ ...current, quoted_amount_ugx: event.target.value }))} placeholder="Enter amount in UGX" />
-                  </AdminField>
-                  <AdminField label="Quotation notes" hint="For the customer-facing quotation record.">
-                    <AdminTextarea rows={3} value={draft.quote_notes} onChange={(event) => setDraft((current) => ({ ...current, quote_notes: event.target.value }))} />
-                  </AdminField>
-                  <AdminField label="Private internal notes" hint="Only your admin team can see these notes.">
-                    <AdminTextarea rows={3} value={draft.admin_notes} onChange={(event) => setDraft((current) => ({ ...current, admin_notes: event.target.value }))} />
-                  </AdminField>
-                  <div className="flex flex-wrap gap-2">
-                    <button type="button" disabled={saving} onClick={() => save(request)} className="inline-flex min-h-10 items-center gap-2 bg-forest px-5 text-[0.68rem] uppercase tracking-[0.16em] text-ivory hover:bg-forest-deep disabled:opacity-50">
-                      {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{saving ? 'Saving…' : 'Save changes'}
-                    </button>
-                    <button type="button" disabled={saving} onClick={() => setOpenId(null)} className="min-h-10 border border-wood/25 px-4 text-[0.68rem] uppercase tracking-[0.16em] text-forest/60 disabled:opacity-50">Close</button>
+                  <div className="space-y-3">
+                    <AdminField label="Request status" hint="Move the request forward only when the customer or workshop has confirmed the step.">
+                      <AdminSelect value={draft.status} onChange={(event) => setDraft((current) => ({ ...current, status: event.target.value }))} options={STATUSES} />
+                    </AdminField>
+                    <AdminField label="Quotation amount (UGX)" hint="Enter the workshop-approved amount. Leave blank while the request is being assessed.">
+                      <AdminInput type="number" min="1" step="1" value={draft.quoted_amount_ugx} onChange={(event) => setDraft((current) => ({ ...current, quoted_amount_ugx: event.target.value }))} placeholder="Enter amount in UGX" />
+                    </AdminField>
+                    <AdminField label="Quotation notes" hint="Customer-facing details: scope, materials, finish, delivery or other terms.">
+                      <AdminTextarea rows={4} value={draft.quote_notes} onChange={(event) => setDraft((current) => ({ ...current, quote_notes: event.target.value }))} />
+                    </AdminField>
+                    <AdminField label="Private internal notes" hint="Only your admin team can see these notes.">
+                      <AdminTextarea rows={3} value={draft.admin_notes} onChange={(event) => setDraft((current) => ({ ...current, admin_notes: event.target.value }))} />
+                    </AdminField>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" disabled={saving} onClick={() => save(request)} className="inline-flex min-h-10 items-center gap-2 bg-forest px-5 text-[0.68rem] uppercase tracking-[0.16em] text-ivory hover:bg-forest-deep disabled:opacity-50">
+                        {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{saving ? 'Saving…' : 'Save changes'}
+                      </button>
+                      <button type="button" disabled={saving || !request.quoted_amount_ugx} onClick={() => copyQuotation({ ...request, quoted_amount_ugx: draft.quoted_amount_ugx, quote_notes: draft.quote_notes })} className="inline-flex min-h-10 items-center gap-2 border border-forest/25 px-4 text-[0.68rem] uppercase tracking-[0.12em] text-forest disabled:opacity-40">
+                        <Clipboard className="h-3.5 w-3.5" /> Copy quotation
+                      </button>
+                      <button type="button" disabled={saving} onClick={() => setOpenId(null)} className="min-h-10 border border-wood/25 px-4 text-[0.68rem] uppercase tracking-[0.16em] text-forest/60 disabled:opacity-50">Close</button>
+                    </div>
+                    <p className="text-[0.68rem] leading-relaxed text-forest/45">Copy quotation uses the saved customer and project details with the amount and notes currently entered. Save changes first if you want the dashboard record updated.</p>
                   </div>
                 </div>
-              </div>
-            )}
-          </div>
-        ))}
+              )}
+            </div>
+          );
+        })}
       </div>
     </AdminSection>
   );

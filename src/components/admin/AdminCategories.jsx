@@ -73,7 +73,7 @@ export default function AdminCategories({ onChange }) {
       name,
       slug,
       blurb: String(editing.blurb || '').trim(),
-      image_url: (editing.images || []).map((url) => String(url || '').trim()).find(Boolean) || String(editing.image_url || '').trim() || null,
+      image_url: Array.isArray(editing.images) ? (editing.images.map((url) => String(url || '').trim()).find(Boolean) || null) : (String(editing.image_url || '').trim() || null),
       sort_order: sortOrder,
       active: Boolean(editing.active),
     };

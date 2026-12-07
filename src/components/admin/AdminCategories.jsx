@@ -22,7 +22,6 @@ export default function AdminCategories({ onChange }) {
       const rows = asArray(await base44.entities.Category.list({ sort: 'sort_order', limit: 100 }));
       setCategories(rows);
       onChange?.(rows);
-      setMessage((current) => current?.type === 'error' ? current : null);
     } catch (error) {
       setMessage({ type: 'error', text: error?.message || 'Categories could not be loaded. Please refresh and try again.' });
     } finally {

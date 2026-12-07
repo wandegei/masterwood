@@ -289,12 +289,12 @@ export default function AdminRequests() {
                       <button type="button" disabled={saving} onClick={() => save(request)} className="inline-flex min-h-10 items-center gap-2 bg-forest px-5 text-[0.68rem] uppercase tracking-[0.16em] text-ivory hover:bg-forest-deep disabled:opacity-50">
                         {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{saving ? 'Saving…' : 'Save changes'}
                       </button>
-                      <button type="button" disabled={saving || !request.quoted_amount_ugx} onClick={() => copyQuotation({ ...request, quoted_amount_ugx: draft.quoted_amount_ugx, quote_notes: draft.quote_notes })} className="inline-flex min-h-10 items-center gap-2 border border-forest/25 px-4 text-[0.68rem] uppercase tracking-[0.12em] text-forest disabled:opacity-40">
+                      <button type="button" disabled={saving || !draft.quoted_amount_ugx} onClick={() => copyQuotation({ ...request, quoted_amount_ugx: draft.quoted_amount_ugx, quote_notes: draft.quote_notes })} className="inline-flex min-h-10 items-center gap-2 border border-forest/25 px-4 text-[0.68rem] uppercase tracking-[0.12em] text-forest disabled:opacity-40">
                         <Clipboard className="h-3.5 w-3.5" /> Copy quotation
                       </button>
                       <button type="button" disabled={saving} onClick={() => setOpenId(null)} className="min-h-10 border border-wood/25 px-4 text-[0.68rem] uppercase tracking-[0.16em] text-forest/60 disabled:opacity-50">Close</button>
                     </div>
-                    <p className="text-[0.68rem] leading-relaxed text-forest/45">Copy quotation uses the saved customer and project details with the amount and notes currently entered. Save changes first if you want the dashboard record updated.</p>
+                    <p className="text-[0.68rem] leading-relaxed text-forest/45">Copy quotation uses the amount and notes currently entered, even before you save. Save changes to keep the quotation on the request record.</p>
                   </div>
                 </div>
               )}

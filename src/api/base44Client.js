@@ -73,6 +73,14 @@ function entityApi(table) {
       return normalize(data);
     },
     async create(payload) {
+      // Public checkout may create a pending order, but must not gain SELECT access
+      // to the orders table. Avoid RETURNING for orders; the checkout already has
+      // the validated order snapshot and reference it needs for confirmation.
+      if (table === 'orders') {
+        const { error } = await supabase.from(table).insert(payload);
+        if (error) throw error;
+        return normalize(payload);
+      }
       const { data, error } = await supabase.from(table).insert(payload).select('*').single();
       if (error) throw error;
       return normalize(data);

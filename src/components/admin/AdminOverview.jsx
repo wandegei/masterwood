@@ -5,7 +5,6 @@ import { AdminSection } from './fields';
 import { formatUGX, shortDate } from '@/lib/format';
 
 const asArray = (result) => (Array.isArray(result) ? result : result?.items || []);
-const ACTIVE_REQUESTS = ['new', 'reviewing', 'quoted', 'accepted', 'in_production', 'ready'];
 const CLOSED_REQUESTS = ['completed', 'declined', 'closed'];
 
 const ORDER_LABELS = {
@@ -38,17 +37,15 @@ export default function AdminOverview({ onOpenTab }) {
     setLoading(true);
     setError('');
     try {
-      const [orders, requests, enquiries, products] = await Promise.all([
+      const [orders, requests, enquiries] = await Promise.all([
         base44.entities.Order.list({ sort: '-created_date', limit: 200 }),
         base44.entities.CustomRequest.list({ sort: '-created_date', limit: 200 }),
         base44.entities.Enquiry.list({ sort: '-created_date', limit: 200 }),
-        base44.entities.Product.list({ sort: '-created_date', limit: 200 }),
       ]);
       setData({
         orders: asArray(orders),
         requests: asArray(requests),
         enquiries: asArray(enquiries),
-        products: asArray(products),
       });
     } catch (loadError) {
       setError(loadError?.message || 'The workshop summary could not be loaded. Please refresh and try again.');

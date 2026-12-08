@@ -54,7 +54,7 @@ export default function Portfolio() {
         )}
 
         {loading && (
-          <div className="mt-10 grid gap-6 lg:grid-cols-2">
+          <div className="mt-10 grid grid-cols-1 gap-6">
             {Array.from({ length: 4 }).map((_, index) => (
               <div key={index} className="animate-pulse">
                 <div className="aspect-[3/2] bg-ivory-deep" />
@@ -73,7 +73,7 @@ export default function Portfolio() {
           </div>
         )}
 
-        <div className="mt-10 grid gap-8 lg:grid-cols-2">
+        <div className="mt-10 grid grid-cols-1 gap-8">
           {visible.map((project, index) => (
             <Reveal key={project.id} delay={(index % 2) * 0.08}>
               <article className="group">

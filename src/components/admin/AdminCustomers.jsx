@@ -189,7 +189,7 @@ export default function AdminCustomers() {
   return (
     <AdminSection
       title="Customers"
-      description="View registered customers and people who have placed guest orders. Open a customer to see their contact and delivery details, order history and recorded spend. This section is read-only."
+      description="View registered customers and guest customers together with their order and custom furniture request history. Open a customer to see their contact details, recent activity and recorded spend. This section is read-only."
       aside={
         <button type="button" onClick={load} disabled={loading} className="inline-flex min-h-10 items-center gap-2 border border-forest/25 px-3 text-[0.68rem] uppercase tracking-[0.12em] text-forest hover:border-forest disabled:opacity-50">
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
@@ -203,7 +203,7 @@ export default function AdminCustomers() {
         </div>
       )}
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {[
           ['Total customers', customers.length],
           ['Registered', registeredCount],
@@ -346,7 +346,7 @@ export default function AdminCustomers() {
       </div>
       <div className="mt-4 flex items-start gap-2 text-[0.7rem] text-forest/40">
         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        <span>Customer records and order history are displayed from the existing database. No customer accounts or orders are created, changed or deleted here.</span>
+        <span>Customer records, orders and custom requests are displayed from the existing database. This section is read-only; no customer records or history are changed or deleted here.</span>
       </div>
     </AdminSection>
   );

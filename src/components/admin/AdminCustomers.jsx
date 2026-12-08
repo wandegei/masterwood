@@ -7,15 +7,28 @@ import { ORDER_STATUS, formatUGX, shortDate } from '@/lib/format';
 const asArray = (value) => Array.isArray(value) ? value : [];
 const statusLabel = (value) => ORDER_STATUS.find((item) => item.value === value)?.label || value || 'Received';
 
-function customerKey(profile, order) {
+function customerKey(profile, record) {
   if (profile?.id) return `profile:${profile.id}`;
-  if (order?.user_id) return `profile:${order.user_id}`;
-  const email = String(order?.email || '').trim().toLowerCase();
+  if (record?.user_id) return `profile:${record.user_id}`;
+  const email = String(record?.email || '').trim().toLowerCase();
   if (email) return `email:${email}`;
-  const phone = String(order?.phone || '').replace(/\\s+/g, '');
+  const phone = String(record?.phone || '').replace(/\\s+/g, '');
   if (phone) return `phone:${phone}`;
-  return order?.id ? `order:${order.id}` : null;
+  return record?.id ? `record:${record.id}` : null;
 }
+
+const normalizePhone = (value) => String(value || '').replace(/\\D/g, '');
+const requestStatusLabel = (value) => ({
+  new: 'New',
+  reviewing: 'Reviewing',
+  quoted: 'Quoted',
+  accepted: 'Accepted',
+  in_production: 'In production',
+  ready: 'Ready',
+  completed: 'Completed',
+  declined: 'Declined',
+  closed: 'Closed',
+}[value] || value || 'New');
 
 export default function AdminCustomers() {
   const [customers, setCustomers] = useState([]);
@@ -29,7 +42,7 @@ export default function AdminCustomers() {
     setLoading(true);
     setMessage(null);
     try {
-      const [profileResult, orderResult] = await Promise.all([
+      const [profileResult, orderResult, requestResult] = await Promise.all([
         supabase.from('profiles')
           .select('id,email,full_name,role,created_at')
           .order('created_at', { ascending: false }),
@@ -37,15 +50,22 @@ export default function AdminCustomers() {
           .select('id,order_ref,customer_name,email,phone,city,delivery_address,items,subtotal_ugx,delivery_fee_ugx,total_ugx,payment_method,payment_status,status,user_id,created_at')
           .order('created_at', { ascending: false })
           .limit(1000),
+        supabase.from('custom_requests')
+          .select('id,request_ref,name,email,phone,project_type,description,status,quoted_amount_ugx,quote_notes,created_at,delivery_city')
+          .order('created_at', { ascending: false })
+          .limit(1000),
       ]);
 
       if (profileResult.error) throw profileResult.error;
       if (orderResult.error) throw orderResult.error;
+      if (requestResult.error) throw requestResult.error;
 
       const profileRows = asArray(profileResult.data).filter((profile) => profile.role !== 'admin');
       const orderRows = asArray(orderResult.data);
+      const requestRows = asArray(requestResult.data);
       const byId = new Map();
       const byEmail = new Map();
+      const byPhone = new Map();
 
       profileRows.forEach((profile) => {
         const key = customerKey(profile);
@@ -58,9 +78,10 @@ export default function AdminCustomers() {
           registered: true,
           createdAt: profile.created_at,
           orders: [],
+          requests: [],
         };
         byId.set(key, customer);
-        if (profile.email) byEmail.set(String(profile.email).toLowerCase(), customer);
+        if (profile.email) byEmail.set(String(profile.email).trim().toLowerCase(), customer);
       });
 
       orderRows.forEach((order) => {
@@ -79,6 +100,7 @@ export default function AdminCustomers() {
             registered: false,
             createdAt: null,
             orders: [],
+            requests: [],
           };
           byId.set(key, customer);
         }
@@ -86,14 +108,55 @@ export default function AdminCustomers() {
         if (!customer.email && order.email) customer.email = order.email;
         if (!customer.phone && order.phone) customer.phone = order.phone;
         customer.orders.push({ ...order, created_date: order.created_at });
+        const normalizedPhone = normalizePhone(order.phone);
+        if (normalizedPhone && !byPhone.has(normalizedPhone)) byPhone.set(normalizedPhone, customer);
       });
 
-      const next = [...byId.values()].map((customer) => ({
-        ...customer,
-        orders: customer.orders.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)),
-        totalSpent: customer.orders.reduce((sum, order) => sum + Number(order.total_ugx || 0), 0),
-        latestOrder: customer.orders[0]?.created_at || customer.createdAt || null,
-      })).sort((a, b) => new Date(b.latestOrder || 0) - new Date(a.latestOrder || 0));
+      requestRows.forEach((request) => {
+        const email = String(request.email || '').trim().toLowerCase();
+        const normalizedPhone = normalizePhone(request.phone);
+        const matchedCustomer = (email && byEmail.get(email))
+          || (normalizedPhone && byPhone.get(normalizedPhone));
+        const key = matchedCustomer?.id || customerKey(null, request);
+        if (!key) return;
+        let customer = byId.get(key);
+        if (!customer) {
+          customer = {
+            id: key,
+            profileId: null,
+            name: request.name || email || request.phone || 'Website customer',
+            email: request.email || '',
+            phone: request.phone || '',
+            registered: false,
+            createdAt: null,
+            orders: [],
+            requests: [],
+          };
+          byId.set(key, customer);
+        }
+        if (!customer.name || customer.name === customer.email) customer.name = request.name || customer.name;
+        if (!customer.email && request.email) customer.email = request.email;
+        if (!customer.phone && request.phone) customer.phone = request.phone;
+        customer.requests.push(request);
+        if (email && !byEmail.has(email)) byEmail.set(email, customer);
+        if (normalizedPhone && !byPhone.has(normalizedPhone)) byPhone.set(normalizedPhone, customer);
+      });
+
+      const next = [...byId.values()].map((customer) => {
+        const orders = customer.orders.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+        const requests = customer.requests.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+        const activityDates = [...orders, ...requests]
+          .map((item) => item.created_at)
+          .filter(Boolean)
+          .map((value) => new Date(value).getTime());
+        return {
+          ...customer,
+          orders,
+          requests,
+          totalSpent: orders.reduce((sum, order) => sum + Number(order.total_ugx || 0), 0),
+          latestOrder: activityDates.length ? new Date(Math.max(...activityDates)).toISOString() : customer.createdAt || null,
+        };
+      }).sort((a, b) => new Date(b.latestOrder || 0) - new Date(a.latestOrder || 0));
 
       setCustomers(next);
     } catch (error) {
@@ -113,14 +176,15 @@ export default function AdminCustomers() {
       const matchesFilter = filter === 'all'
         || (filter === 'registered' && customer.registered)
         || (filter === 'guest' && !customer.registered)
-        || (filter === 'repeat' && customer.orders.length > 1);
+        || (filter === 'repeat' && customer.orders.length + customer.requests.length > 1);
       return matchesSearch && matchesFilter;
     });
   }, [customers, search, filter]);
 
   const registeredCount = customers.filter((customer) => customer.registered).length;
   const guestCount = customers.length - registeredCount;
-  const repeatCount = customers.filter((customer) => customer.orders.length > 1).length;
+  const repeatCount = customers.filter((customer) => customer.orders.length + customer.requests.length > 1).length;
+  const requestCount = customers.reduce((sum, customer) => sum + customer.requests.length, 0);
 
   return (
     <AdminSection
@@ -144,7 +208,8 @@ export default function AdminCustomers() {
           ['Total customers', customers.length],
           ['Registered', registeredCount],
           ['Guest customers', guestCount],
-          ['Repeat customers', repeatCount],
+          ['Returning customers', repeatCount],
+          ['Custom requests', requestCount],
         ].map(([label, count]) => (
           <div key={label} className="border border-wood/20 bg-ivory/50 px-4 py-3">
             <p className="text-[0.65rem] uppercase tracking-[0.14em] text-forest/45">{label}</p>
@@ -177,7 +242,7 @@ export default function AdminCustomers() {
         {!loading && !customers.length && (
           <div className="py-10 text-center">
             <Users className="mx-auto h-6 w-6 text-forest/30" />
-            <p className="mt-3 text-sm text-forest/60">No customer accounts or orders have been recorded yet.</p>
+            <p className="mt-3 text-sm text-forest/60">No customer accounts, orders or custom requests have been recorded yet.</p>
           </div>
         )}
         {!loading && customers.length > 0 && !visibleCustomers.length && (
@@ -192,6 +257,7 @@ export default function AdminCustomers() {
               </div>
               <span className="border border-forest/20 bg-forest/5 px-2 py-1 text-[0.6rem] uppercase tracking-[0.12em] text-forest">{customer.registered ? 'Registered' : 'Guest'}</span>
               <span className="text-xs text-forest/55">{customer.orders.length} {customer.orders.length === 1 ? 'order' : 'orders'}</span>
+              {customer.requests.length > 0 && <span className="text-xs text-forest/55">{customer.requests.length} {customer.requests.length === 1 ? 'request' : 'requests'}</span>}
               <span className="text-sm text-forest/80">{formatUGX(customer.totalSpent)}</span>
               <ChevronDown className={`h-4 w-4 text-forest/35 transition-transform ${openId === customer.id ? 'rotate-180' : ''}`} />
             </button>
@@ -211,6 +277,7 @@ export default function AdminCustomers() {
                     <p className="field-label">Customer summary</p>
                     <p className="mt-2">Orders placed: {customer.orders.length}</p>
                     <p>Total recorded order value: {formatUGX(customer.totalSpent)}</p>
+                    <p>Custom furniture requests: {customer.requests.length}</p>
                     <p>Most recent activity: {customer.latestOrder ? shortDate(customer.latestOrder) : 'No activity recorded'}</p>
                   </div>
                   {customer.orders[0] && (
@@ -247,6 +314,29 @@ export default function AdminCustomers() {
                     </div>
                   ) : (
                     <p className="mt-2 border-y border-wood/20 py-6 text-sm text-forest/45">This customer account has not placed an order yet.</p>
+                  )}
+                </div>
+
+                <div className="lg:col-span-2">
+                  <p className="field-label">Custom furniture request history</p>
+                  {customer.requests.length ? (
+                    <div className="mt-2 divide-y divide-wood/15 border-y border-wood/20">
+                      {customer.requests.map((request) => (
+                        <div key={request.id} className="py-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-mono text-[0.76rem] text-forest">{request.request_ref || 'Custom request'}</span>
+                            <span className="border border-forest/20 bg-forest/5 px-2 py-1 text-[0.6rem] uppercase tracking-[0.1em] text-forest">{requestStatusLabel(request.status)}</span>
+                          </div>
+                          <p className="mt-1 text-sm text-forest/75">{request.project_type || 'Custom furniture commission'}</p>
+                          <p className="mt-1 text-[0.7rem] text-forest/50">{shortDate(request.created_at)}{request.delivery_city ? ` · ${request.delivery_city}` : ''}</p>
+                          {request.description && <p className="mt-2 whitespace-pre-line text-[0.75rem] leading-relaxed text-forest/65">{request.description}</p>}
+                          {request.quoted_amount_ugx != null && <p className="mt-2 text-[0.75rem] text-forest/70">Recorded quotation: {formatUGX(request.quoted_amount_ugx)}</p>}
+                          {request.quote_notes && <p className="mt-1 whitespace-pre-line text-[0.72rem] text-forest/55">{request.quote_notes}</p>}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-2 border-y border-wood/20 py-5 text-sm text-forest/45">No custom furniture requests are linked to this customer.</p>
                   )}
                 </div>
               </div>

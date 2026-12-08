@@ -9,7 +9,7 @@ const EMPTY = {
   name: '', slug: '', category: '', description: '', materials: '', dimensions: '',
   finishes: '', price_ugx: '', compare_at_price_ugx: '', images: [],
   availability: 'in_stock', lead_time: '', sku: '', custom_options: '',
-  featured: false, active: true, sort_order: 0,
+  featured: false, active: true, quote_only: false, sort_order: 0,
 };
 
 const toForm = (product = {}) => ({
@@ -66,11 +66,11 @@ export default function AdminProducts({ categories = [] }) {
       setMessage({ type: 'error', text: 'Enter a product name before saving.' });
       return;
     }
-    if (!Number.isFinite(price) || price < 0) {
-      setMessage({ type: 'error', text: 'Enter a valid price in UGX (zero or more).' });
+    if (!editing.quote_only && (!Number.isFinite(price) || price <= 0)) {
+      setMessage({ type: 'error', text: 'Enter a selling price greater than zero, or select quote-only pricing.' });
       return;
     }
-    if (comparePrice !== null && (!Number.isFinite(comparePrice) || comparePrice < price)) {
+    if (!editing.quote_only && comparePrice !== null && (!Number.isFinite(comparePrice) || comparePrice < price)) {
       setMessage({ type: 'error', text: 'The compare-at price must be greater than or equal to the selling price.' });
       return;
     }
@@ -86,13 +86,14 @@ export default function AdminProducts({ categories = [] }) {
       materials: String(editing.materials || '').trim(),
       dimensions: String(editing.dimensions || '').trim(),
       finishes: String(editing.finishes || '').split(',').map((item) => item.trim()).filter(Boolean),
-      price_ugx: price,
-      compare_at_price_ugx: comparePrice,
+      price_ugx: editing.quote_only ? 0 : price,
+      compare_at_price_ugx: editing.quote_only ? null : comparePrice,
       images: (editing.images || []).map((url) => String(url || '').trim()).filter(Boolean),
       availability: editing.availability || 'made_to_order',
       lead_time: String(editing.lead_time || '').trim(),
       sku: String(editing.sku || '').trim(),
       custom_options: String(editing.custom_options || '').trim(),
+      quote_only: Boolean(editing.quote_only),
       featured: Boolean(editing.featured),
       active: Boolean(editing.active),
       sort_order: Number(editing.sort_order) || 0,
@@ -173,9 +174,15 @@ export default function AdminProducts({ categories = [] }) {
             <AdminField label="Category">
               <AdminSelect value={editing.category || ''} onChange={(e) => update('category', e.target.value)} options={[{ value: '', label: 'Uncategorised' }, ...categories.map((item) => ({ value: item.name, label: item.name }))]} />
             </AdminField>
-            <AdminField label="Selling price (UGX) *">
-              <AdminInput required type="number" min="0" step="1" value={editing.price_ugx} onChange={(e) => update('price_ugx', e.target.value)} placeholder="e.g. 850000" />
-            </AdminField>
+            <div className="sm:col-span-2">
+              <AdminToggle label="Quote-only product (no fixed price)" checked={Boolean(editing.quote_only)} onChange={(quote_only) => update('quote_only', quote_only)} />
+              <p className="mt-1 text-[0.7rem] text-forest/50">Customers will see “Price on request” and a quotation form instead of a purchase button.</p>
+            </div>
+            {!editing.quote_only && (
+              <AdminField label="Selling price (UGX) *">
+                <AdminInput required type="number" min="1" step="1" value={editing.price_ugx} onChange={(e) => update('price_ugx', e.target.value)} placeholder="e.g. 850000" />
+              </AdminField>
+            )}
             <AdminField label="Compare-at price (UGX)" hint="Optional original price. Must not be lower than the selling price.">
               <AdminInput type="number" min="0" step="1" value={editing.compare_at_price_ugx || ''} onChange={(e) => update('compare_at_price_ugx', e.target.value)} placeholder="Optional" />
             </AdminField>
@@ -238,9 +245,9 @@ export default function AdminProducts({ categories = [] }) {
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm text-forest">{product.name}</p>
-              <p className="mt-0.5 text-[0.7rem] text-forest/45">{[product.category || 'Uncategorised', AVAILABILITY[product.availability]?.label || product.availability, product.active === false ? 'Hidden' : 'Visible', product.featured ? 'Featured' : null].filter(Boolean).join(' · ')}</p>
+              <p className="mt-0.5 text-[0.7rem] text-forest/45">{[product.category || 'Uncategorised', AVAILABILITY[product.availability]?.label || product.availability, product.active === false ? 'Hidden' : 'Visible', product.quote_only ? 'Quote only' : null, product.featured ? 'Featured' : null].filter(Boolean).join(' · ')}</p>
             </div>
-            <p className="text-sm text-forest/80 sm:w-36 sm:text-right">{formatUGX(product.price_ugx)}</p>
+            <p className="text-sm text-forest/80 sm:w-36 sm:text-right">{product.quote_only ? 'Price on request' : formatUGX(product.price_ugx)}</p>
             <div className="flex gap-2">
               <button type="button" onClick={() => openEdit(product)} aria-label={`Edit ${product.name}`} className="flex h-9 w-9 items-center justify-center border border-wood/25 text-forest/60 hover:border-forest hover:text-forest"><Pencil className="h-3.5 w-3.5" /></button>
               <button type="button" onClick={() => remove(product)} disabled={deletingId === product.id} aria-label={`Delete ${product.name}`} className="flex h-9 w-9 items-center justify-center border border-wood/25 text-forest/40 hover:border-destructive hover:text-destructive disabled:opacity-40">{deletingId === product.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}</button>

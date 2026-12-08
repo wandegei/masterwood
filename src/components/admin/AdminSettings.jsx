@@ -146,6 +146,7 @@ export default function AdminSettings() {
     }
 
     const payload = { ...form, business_name: businessName, faqs };
+    // The compatibility client adds these aliases when reading rows; they are not database columns.
     ['id', 'created_date', 'updated_date', 'created_at', 'updated_at', 'created_by_id'].forEach((key) => delete payload[key]);
     payload.delivery_fee_ugx = Number(payload.delivery_fee_ugx) || 0;
     payload.free_delivery_threshold_ugx = Number(payload.free_delivery_threshold_ugx) || 0;

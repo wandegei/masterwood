@@ -52,7 +52,7 @@ export function AdminToggle({ label, checked, onChange }) {
   );
 }
 
-export function AdminImageList({ label, value = [], onChange, hint }) {
+export function AdminImageList({ label, value = [], onChange, hint, bucket = 'product-images' }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
 
@@ -67,7 +67,7 @@ export function AdminImageList({ label, value = [], onChange, hint }) {
     setError('');
     setUploading(true);
     try {
-      const result = await base44.integrations.Core.UploadPublicFile({ file });
+      const result = await base44.integrations.Core.UploadPublicFile({ file, bucket });
       if (result?.file_url) onChange([...value, result.file_url]);
     } catch {
       setError('Upload failed — paste an image link instead.');

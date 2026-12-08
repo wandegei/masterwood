@@ -161,8 +161,12 @@ export default function ProductDetail() {
           </div>
 
           <h1 className="mt-3 font-display text-4xl leading-[1.05] text-forest lg:text-5xl">{product.name}</h1>
-          <p className="mt-4 text-2xl tracking-wide text-charcoal">{formatUGX(product.price_ugx)}</p>
-          {product.compare_at_price_ugx > product.price_ugx && (
+          {product.quote_only ? (
+            <p className="mt-4 text-2xl tracking-wide text-charcoal">Price on request</p>
+          ) : (
+            <p className="mt-4 text-2xl tracking-wide text-charcoal">{formatUGX(product.price_ugx)}</p>
+          )}
+          {!product.quote_only && product.compare_at_price_ugx > product.price_ugx && (
             <p className="mt-1 text-sm text-forest/40 line-through">{formatUGX(product.compare_at_price_ugx)}</p>
           )}
 
@@ -193,6 +197,7 @@ export default function ProductDetail() {
             </div>
           )}
 
+          {!product.quote_only ? (
           <div className="mt-8 flex flex-wrap items-stretch gap-3">
             <div className="flex h-[52px] items-center border border-wood/30">
               <button
@@ -229,13 +234,19 @@ export default function ProductDetail() {
               View bag
             </Link>
           </div>
+          ) : (
+            <div className="mt-8 border border-wood/25 bg-ivory-deep/40 p-5">
+              <p className="text-sm leading-relaxed text-forest/65">This piece is made to your requirements. Tell us your preferred size, finish and quantity, and we will prepare a quotation before you commit.</p>
+              <Link to={`/custom?product=${encodeURIComponent(product.name)}`} className="mt-4 inline-flex min-h-[52px] items-center justify-center bg-forest px-7 text-[0.74rem] uppercase tracking-[0.18em] text-ivory hover:bg-forest-deep">Request a quote</Link>
+            </div>
+          )}
 
-          <Link
+          {!product.quote_only && <Link
             to={`/custom?product=${encodeURIComponent(product.name)}`}
             className="mt-4 inline-flex items-center gap-2 text-[0.75rem] uppercase tracking-[0.16em] text-wood hover:text-forest"
           >
             <Ruler className="h-4 w-4" /> Request custom dimensions
-          </Link>
+          </Link>}
 
           {whatsapp && (
             <a

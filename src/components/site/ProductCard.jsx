@@ -43,7 +43,7 @@ export default function ProductCard({ product, priority = false }) {
           <p className="mt-1 text-[0.8rem] text-forest/50">{product.materials}</p>
         )}
         <div className="mt-auto flex items-end justify-between pt-5">
-          <p className="text-[0.95rem] tracking-wide text-forest">{formatUGX(product.price_ugx)}</p>
+          <p className="text-[0.95rem] tracking-wide text-forest">{product.quote_only ? 'Price on request' : formatUGX(product.price_ugx)}</p>
           <span className="text-[0.62rem] uppercase tracking-[0.18em] text-forest/45 transition-colors group-hover:text-gold-deep">
             View
           </span>

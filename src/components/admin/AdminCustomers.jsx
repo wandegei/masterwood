@@ -12,12 +12,12 @@ function customerKey(profile, record) {
   if (record?.user_id) return `profile:${record.user_id}`;
   const email = String(record?.email || '').trim().toLowerCase();
   if (email) return `email:${email}`;
-  const phone = String(record?.phone || '').replace(/\\s+/g, '');
+  const phone = String(record?.phone || '').replace(/\s+/g, '');
   if (phone) return `phone:${phone}`;
   return record?.id ? `record:${record.id}` : null;
 }
 
-const normalizePhone = (value) => String(value || '').replace(/\\D/g, '');
+const normalizePhone = (value) => String(value || '').replace(/\D/g, '');
 const requestStatusLabel = (value) => ({
   new: 'New',
   reviewing: 'Reviewing',

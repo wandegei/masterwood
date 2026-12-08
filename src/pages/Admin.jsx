@@ -7,6 +7,7 @@ import AdminOverview from '@/components/admin/AdminOverview';
 import AdminProducts from '@/components/admin/AdminProducts';
 import AdminCategories from '@/components/admin/AdminCategories';
 import AdminOrders from '@/components/admin/AdminOrders';
+import AdminCustomers from '@/components/admin/AdminCustomers';
 import AdminRequests from '@/components/admin/AdminRequests';
 import AdminEnquiries from '@/components/admin/AdminEnquiries';
 import AdminProjects from '@/components/admin/AdminProjects';
@@ -17,6 +18,7 @@ const asArray = (result) => (Array.isArray(result) ? result : result?.items || [
 const TABS = [
   { key: 'overview', label: 'Overview' },
   { key: 'orders', label: 'Orders' },
+  { key: 'customers', label: 'Customers' },
   { key: 'requests', label: 'Custom requests' },
   { key: 'enquiries', label: 'Enquiries' },
   { key: 'products', label: 'Products' },
@@ -142,6 +144,7 @@ export default function Admin() {
       <main className="mx-auto max-w-[1400px] px-6 py-8 lg:px-8">
         {tab === 'overview' && <AdminOverview onOpenTab={setTab} />}
         {tab === 'orders' && <AdminOrders />}
+        {tab === 'customers' && <AdminCustomers />}
         {tab === 'requests' && <AdminRequests />}
         {tab === 'enquiries' && <AdminEnquiries />}
         {tab === 'products' && <AdminProducts categories={categories} />}

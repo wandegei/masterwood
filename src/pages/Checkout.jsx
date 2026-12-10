@@ -123,7 +123,14 @@ export default function Checkout() {
         status: 'pending',
       });
 
-      if (order.email) {\n        const { error: notificationError } = await supabase.functions.invoke('send-order-notification', {\n          body: { event: 'order_created', order_ref: order.order_ref, email: order.email },\n        });\n        if (notificationError) console.warn('Order confirmation email was not sent:', notificationError.message);\n      }\n\n      saveOrderSnapshot(order);
+      if (order.email) {
+        const { error: notificationError } = await supabase.functions.invoke('send-order-notification', {
+          body: { event: 'order_created', order_ref: order.order_ref, email: order.email },
+        });
+        if (notificationError) console.warn('Order confirmation email was not sent:', notificationError.message);
+      }
+
+      saveOrderSnapshot(order);
       clearCart();
       navigate(`/order/${order.order_ref}`, { state: { order }, replace: true });
     } catch (error) {

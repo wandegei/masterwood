@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, ChevronDown, Loader2, RefreshCw } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
+import { base44, supabase } from '@/api/base44Client';
 import { AdminField, AdminSection, AdminSelect, AdminTextarea, AdminInput } from './fields';
 import { ORDER_STATUS, PAYMENT_METHODS, formatUGX, shortDate } from '@/lib/format';
 
@@ -113,7 +113,7 @@ export default function AdminOrders() {
       await base44.entities.Order.update(order.id, payload);
       setOrders((current) => current.map((item) => item.id === order.id ? { ...item, ...payload } : item));
       setOpenId(null);
-      setMessage({ type: 'success', text: `Order ${order.order_ref} updated successfully.` });
+      setMessage({ type: notificationFailed ? 'error' : 'success', text: notificationFailed ? `Order ${order.order_ref} was updated, but its customer email could not be sent. Check email notification setup.` : `Order ${order.order_ref} updated successfully.` });
     } catch (error) {
       setMessage({ type: 'error', text: error?.message || 'That order could not be updated. Check your admin access and try again.' });
     } finally {

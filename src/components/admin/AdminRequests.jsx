@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, ChevronDown, Clipboard, FileImage, Loader2, RefreshCw } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronDown, Clipboard, FileImage, Loader2, MessageCircle, Printer, RefreshCw } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { AdminField, AdminInput, AdminSection, AdminSelect, AdminTextarea } from './fields';
 import { formatUGX, shortDate } from '@/lib/format';
@@ -21,6 +21,29 @@ const ACTIVE_STAGES = ['new', 'reviewing', 'quoted', 'accepted', 'in_production'
 
 const statusLabel = (value) => STATUSES.find((item) => item.value === value)?.label || value || 'New';
 const amountText = (value) => value === null || value === undefined || value === '' ? '' : formatUGX(value);
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+})[char]);
+const quotationText = (request) => [
+  'WOODLINE INTERIORS',
+  'CUSTOM FURNITURE QUOTATION',
+  `Reference: ${request.request_ref || 'Pending reference'}`,
+  `Customer: ${request.name || ''}`,
+  `Project: ${request.project_type || 'Custom commission'}`,
+  request.room ? `Room / space: ${request.room}` : '',
+  request.dimensions ? `Dimensions: ${request.dimensions}` : '',
+  request.materials ? `Material: ${request.materials}` : '',
+  request.finishes ? `Finish: ${request.finishes}` : '',
+  `Quotation: ${amountText(request.quoted_amount_ugx)}`,
+  request.quote_notes ? `Quotation details: ${request.quote_notes}` : '',
+  '',
+  'Please reply to confirm whether you accept this quotation. Final production and delivery arrangements will be agreed with you before work begins.',
+  'Thank you for considering Woodline Interiors.',
+].filter(Boolean).join('\\n');
+const normaliseWhatsAppNumber = (value = '') => {
+  const digits = String(value).replace(/\\D/g, '');
+  return digits.startsWith('0') ? `256${digits.slice(1)}` : digits;
+};
 
 export default function AdminRequests() {
   const [requests, setRequests] = useState([]);
@@ -106,28 +129,72 @@ export default function AdminRequests() {
   };
 
   const copyQuotation = async (request) => {
-    const price = amountText(request.quoted_amount_ugx);
-    if (!price) {
-      setMessage({ type: 'error', text: 'Add and save a quotation amount before copying the quotation.' });
+    if (!amountText(request.quoted_amount_ugx)) {
+      setMessage({ type: 'error', text: 'Enter a quotation amount before preparing the customer quotation.' });
       return;
     }
-    const quote = [
-      'WOODLINE INTERIORS',
-      'CUSTOM FURNITURE QUOTATION',
-      `Reference: ${request.request_ref || 'Pending reference'}`,
-      `Customer: ${request.name}`,
-      `Project: ${request.project_type || 'Custom commission'}`,
-      `Quotation: ${price}`,
-      request.quote_notes ? `Quotation details: ${request.quote_notes}` : '',
-      '',
-      'Thank you for considering Woodline Interiors. Please reply to confirm whether you accept this quotation so we can plan the next steps.',
-    ].filter(Boolean).join('\n');
     try {
-      await navigator.clipboard.writeText(quote);
-      setMessage({ type: 'success', text: 'Customer quotation copied. You can now paste it into your customer message.' });
+      await navigator.clipboard.writeText(quotationText(request));
+      setMessage({ type: 'success', text: 'Quotation copied. You can paste it into an email or customer message.' });
     } catch {
       setMessage({ type: 'error', text: 'Could not copy the quotation. Please check your browser clipboard permission.' });
     }
+  };
+
+  const prepareWhatsAppQuotation = (request) => {
+    if (!amountText(request.quoted_amount_ugx)) {
+      setMessage({ type: 'error', text: 'Enter a quotation amount before preparing the customer quotation.' });
+      return;
+    }
+    const phone = normaliseWhatsAppNumber(request.phone);
+    if (phone.length < 10) {
+      setMessage({ type: 'error', text: 'This customer phone number is not valid for a WhatsApp message.' });
+      return;
+    }
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(quotationText(request))}`, '_blank', 'noopener,noreferrer');
+  };
+
+  const printQuotation = (request) => {
+    if (!amountText(request.quoted_amount_ugx)) {
+      setMessage({ type: 'error', text: 'Enter a quotation amount before printing the quotation.' });
+      return;
+    }
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      setMessage({ type: 'error', text: 'Your browser blocked the print window. Allow pop-ups for this site and try again.' });
+      return;
+    }
+    const details = [
+      ['Project', request.project_type],
+      ['Room / space', request.room],
+      ['Dimensions', request.dimensions],
+      ['Material', request.materials],
+      ['Finish', request.finishes],
+      ['Preferred timeline', request.timeline],
+    ].filter(([, value]) => value);
+    printWindow.document.write(`<!doctype html><html><head><title>Quotation ${escapeHtml(request.request_ref)}</title><style>
+      body{font-family:Arial,sans-serif;color:#24372e;margin:48px;line-height:1.55}
+      .brand{letter-spacing:3px;text-transform:uppercase;color:#98704a;font-size:13px}
+      h1{font-size:28px;font-weight:500;margin:10px 0 28px}
+      .meta{color:#66736b;font-size:13px;margin-bottom:24px}
+      table{width:100%;border-collapse:collapse;margin:22px 0}
+      td{padding:10px;border-bottom:1px solid #ddd;vertical-align:top}
+      td:first-child{width:34%;color:#66736b}
+      .amount{background:#f6f3ed;padding:20px;margin:24px 0;font-size:22px}
+      .notes{white-space:pre-wrap}
+      footer{margin-top:50px;color:#66736b;font-size:12px}
+      @media print{body{margin:18mm}}
+    </style></head><body>
+      <p class="brand">Woodline Interiors</p><h1>Custom furniture quotation</h1>
+      <div class="meta">Quotation reference: <strong>${escapeHtml(request.request_ref || 'Pending reference')}</strong><br>Prepared for: <strong>${escapeHtml(request.name)}</strong><br>Date: ${new Date().toLocaleDateString('en-UG')}</div>
+      <table>${details.map(([label,value]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value)}</td></tr>`).join('')}</table>
+      <div class="amount">Total quotation: <strong>${escapeHtml(amountText(request.quoted_amount_ugx))}</strong></div>
+      ${request.quote_notes ? `<h3>Quotation details</h3><p class="notes">${escapeHtml(request.quote_notes)}</p>` : ''}
+      <p>Please review this quotation and reply to confirm whether you accept it. Final production and delivery arrangements will be agreed before work begins.</p>
+      <footer>Woodline Interiors · Craftsmanship Meets Modern Living.</footer>
+      <script>window.onload=()=>window.print();</script>
+      </body></html>`);
+    printWindow.document.close();
   };
 
   const openPhoto = async (fileUri) => {
@@ -292,9 +359,15 @@ export default function AdminRequests() {
                       <button type="button" disabled={saving || !draft.quoted_amount_ugx} onClick={() => copyQuotation({ ...request, quoted_amount_ugx: draft.quoted_amount_ugx, quote_notes: draft.quote_notes })} className="inline-flex min-h-10 items-center gap-2 border border-forest/25 px-4 text-[0.68rem] uppercase tracking-[0.12em] text-forest disabled:opacity-40">
                         <Clipboard className="h-3.5 w-3.5" /> Copy quotation
                       </button>
+                      <button type="button" disabled={saving || !draft.quoted_amount_ugx} onClick={() => prepareWhatsAppQuotation({ ...request, quoted_amount_ugx: draft.quoted_amount_ugx, quote_notes: draft.quote_notes })} className="inline-flex min-h-10 items-center gap-2 border border-forest/25 px-4 text-[0.68rem] uppercase tracking-[0.12em] text-forest disabled:opacity-40">
+                        <MessageCircle className="h-3.5 w-3.5" /> Prepare WhatsApp quote
+                      </button>
+                      <button type="button" disabled={saving || !draft.quoted_amount_ugx} onClick={() => printQuotation({ ...request, quoted_amount_ugx: draft.quoted_amount_ugx, quote_notes: draft.quote_notes })} className="inline-flex min-h-10 items-center gap-2 border border-forest/25 px-4 text-[0.68rem] uppercase tracking-[0.12em] text-forest disabled:opacity-40">
+                        <Printer className="h-3.5 w-3.5" /> Print quotation
+                      </button>
                       <button type="button" disabled={saving} onClick={() => setOpenId(null)} className="min-h-10 border border-wood/25 px-4 text-[0.68rem] uppercase tracking-[0.16em] text-forest/60 disabled:opacity-50">Close</button>
                     </div>
-                    <p className="text-[0.68rem] leading-relaxed text-forest/45">Copy quotation uses the amount and notes currently entered, even before you save. Save changes to keep the quotation on the request record.</p>
+                    <p className="text-[0.68rem] leading-relaxed text-forest/45">Copy, WhatsApp and print use the amount and notes currently entered, even before you save. Save changes to keep the quotation on the request record. WhatsApp opens a prepared message for staff to review and send.</p>
                   </div>
                 </div>
               )}

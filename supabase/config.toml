@@ -1,3 +1,7 @@
 # Local Supabase CLI configuration for Masterwood.
 # This identifier is local tooling metadata, not a secret.
 project_id = "masterwood"
+
+[functions.send-order-notification]
+# The function performs its own order/email or administrator authorization checks.
+verify_jwt = false

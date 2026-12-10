@@ -39,9 +39,9 @@ const quotationText = (request) => [
   '',
   'Please reply to confirm whether you accept this quotation. Final production and delivery arrangements will be agreed with you before work begins.',
   'Thank you for considering Woodline Interiors.',
-].filter(Boolean).join('\\n');
+].filter(Boolean).join('\n');
 const normaliseWhatsAppNumber = (value = '') => {
-  const digits = String(value).replace(/\\D/g, '');
+  const digits = String(value).replace(/\D/g, '');
   return digits.startsWith('0') ? `256${digits.slice(1)}` : digits;
 };
 

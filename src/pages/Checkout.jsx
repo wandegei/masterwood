@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
+import { base44, supabase } from '@/api/base44Client';
 import { useCart } from '@/lib/cart';
 import { useSiteSettings } from '@/lib/SiteSettingsContext';
 import { PAYMENT_METHODS, formatUGX } from '@/lib/format';
@@ -123,7 +123,7 @@ export default function Checkout() {
         status: 'pending',
       });
 
-      saveOrderSnapshot(order);
+      if (order.email) {\n        const { error: notificationError } = await supabase.functions.invoke('send-order-notification', {\n          body: { event: 'order_created', order_ref: order.order_ref, email: order.email },\n        });\n        if (notificationError) console.warn('Order confirmation email was not sent:', notificationError.message);\n      }\n\n      saveOrderSnapshot(order);
       clearCart();
       navigate(`/order/${order.order_ref}`, { state: { order }, replace: true });
     } catch (error) {

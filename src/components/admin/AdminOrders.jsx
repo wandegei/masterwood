@@ -111,6 +111,14 @@ export default function AdminOrders() {
         staff_notes: draft.staff_notes,
       };
       await base44.entities.Order.update(order.id, payload);
+      let notificationFailed = false;
+      if (payload.status !== order.status && order.email) {
+        const { error: notificationError } = await supabase.functions.invoke('send-order-notification', {
+          body: { event: 'status_changed', order_id: order.id },
+        });
+        notificationFailed = Boolean(notificationError);
+        if (notificationError) console.warn('Order status email was not sent:', notificationError.message);
+      }
       setOrders((current) => current.map((item) => item.id === order.id ? { ...item, ...payload } : item));
       setOpenId(null);
       setMessage({ type: notificationFailed ? 'error' : 'success', text: notificationFailed ? `Order ${order.order_ref} was updated, but its customer email could not be sent. Check email notification setup.` : `Order ${order.order_ref} updated successfully.` });

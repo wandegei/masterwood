@@ -124,10 +124,14 @@ export default function Checkout() {
       });
 
       if (order.email) {
-        const { error: notificationError } = await supabase.functions.invoke('send-order-notification', {
-          body: { event: 'order_created', order_ref: order.order_ref, email: order.email },
-        });
-        if (notificationError) console.warn('Order confirmation email was not sent:', notificationError.message);
+        try {
+          const { error: notificationError } = await supabase.functions.invoke('send-order-notification', {
+            body: { event: 'order_created', order_ref: order.order_ref, email: order.email },
+          });
+          if (notificationError) console.warn('Order confirmation email was not sent:', notificationError.message);
+        } catch (notificationError) {
+          console.warn('Order confirmation email was not sent:', notificationError);
+        }
       }
 
       saveOrderSnapshot(order);
